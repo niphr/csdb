@@ -21,12 +21,12 @@ Source:
 
 White RA, Mathisen AS (2026). *csdb: An Abstracted System for Easily
 Working with Databases with Large Datasets*. R package version
-2026.11.17, <https://niphr.github.io/csdb/>.
+2026.12.4, <https://niphr.github.io/csdb/>.
 
     @Manual{,
       title = {csdb: An Abstracted System for Easily Working with Databases with Large Datasets},
       author = {Richard Aubrey White and August Sørli Mathisen},
       year = {2026},
-      note = {R package version 2026.11.17},
+      note = {R package version 2026.12.4},
       url = {https://niphr.github.io/csdb/},
     }

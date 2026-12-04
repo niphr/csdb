@@ -206,6 +206,8 @@ Other database classes:
 
 - [`DBTable_v9$insert_data()`](#method-DBTable_v9-insert_data)
 
+- [`DBTable_v9$insert_from_tbl()`](#method-DBTable_v9-insert_from_tbl)
+
 - [`DBTable_v9$upsert_data()`](#method-DBTable_v9-upsert_data)
 
 - [`DBTable_v9$drop_all_rows()`](#method-DBTable_v9-drop_all_rows)
@@ -447,6 +449,45 @@ SQLite write no file. Called without `file`, the internal load methods
 default to a new file from
 [`tempfile()`](https://rdrr.io/r/base/tempfile.html). They delete that
 default file in every case, also after a write that fails partway.
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$insert_from_tbl()`
+
+Inserts the rows of the lazy table `x` with one `INSERT INTO ... SELECT`
+statement. The rows never reach R.
+
+#### Usage
+
+    DBTable_v9$insert_from_tbl(x)
+
+#### Arguments
+
+- `x`:
+
+  A lazy table (`tbl_lazy`) on the database of this table, for example
+  from `$tbl()` of another table.
+
+#### Details
+
+The method supports SQLite and PostgreSQL only. It stops before it
+writes when `x` does not read the database of this table. On SQLite, a
+different handle to the same file passes. On PostgreSQL, the database
+name, server address and port MUST agree. The statement runs on the
+connection of `x`, not on the connection of this table. Two sessions on
+one database can read different rows for one query, for example through
+`search_path`, row-level security or a temporary table. The statement
+therefore copies exactly the rows that `x` reads. On SQLite, the
+statement names this table as `main.<table>`, so a temporary table of
+the same name on that connection cannot receive the rows. It also stops
+when `x` has a column that the table lacks, or a duplicated column. A
+field that `x` lacks MUST have a declared type that contains
+`GENERATED`. The method does not run `validator_field_contents`, because
+the rows never reach R.
+
+#### Returns
+
+The number of rows inserted, invisibly.
 
 ------------------------------------------------------------------------
 

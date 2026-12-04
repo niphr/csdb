@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 2026.12.4
+
+### New Features
+
+- `DBTable_v9$insert_from_tbl()` copies the rows of a lazy table into
+  the table with one `INSERT INTO ... SELECT` statement, so the rows
+  never reach R. It supports SQLite and PostgreSQL, and it stops before
+  it writes when the lazy table reads another database.
+
 ## Version 2026.11.17
 
 ### New Features
