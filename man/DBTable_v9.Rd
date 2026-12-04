@@ -220,6 +220,7 @@ Other database classes:
     \item \href{#method-DBTable_v9-create_table}{\code{DBTable_v9$create_table()}}
     \item \href{#method-DBTable_v9-remove_table}{\code{DBTable_v9$remove_table()}}
     \item \href{#method-DBTable_v9-insert_data}{\code{DBTable_v9$insert_data()}}
+    \item \href{#method-DBTable_v9-insert_from_tbl}{\code{DBTable_v9$insert_from_tbl()}}
     \item \href{#method-DBTable_v9-upsert_data}{\code{DBTable_v9$upsert_data()}}
     \item \href{#method-DBTable_v9-drop_all_rows}{\code{DBTable_v9$drop_all_rows()}}
     \item \href{#method-DBTable_v9-replace_all_rows}{\code{DBTable_v9$replace_all_rows()}}
@@ -413,6 +414,51 @@ csdb deletes that file when the load returns, also after a failed load.
 A write that fails partway leaves the file in \code{tempdir()}. PostgreSQL and SQLite write no file.
 Called without \code{file}, the internal load methods default to a new file from \code{tempfile()}.
 They delete that default file in every case, also after a write that fails partway.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-insert_from_tbl"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-insert_from_tbl}{}}}
+\subsection{\code{DBTable_v9$insert_from_tbl()}}{
+  Inserts the rows of the lazy table \code{x} with one
+\code{INSERT INTO ... SELECT} statement. The rows never reach R.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$insert_from_tbl(x)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{x}}{A lazy table (\code{tbl_lazy}) on the database of this table,
+for example from \code{$tbl()} of another table.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    The method supports SQLite and PostgreSQL only.
+It stops before it writes when \code{x} does not read the database of
+this table.
+On SQLite, a different handle to the same file passes. On PostgreSQL, the
+database name, server address and port MUST agree.
+The statement runs on the connection of \code{x}, not on the connection
+of this table. Two sessions on one database can read different rows
+for one query, for example through \code{search_path}, row-level
+security or a temporary table. The statement therefore copies exactly
+the rows that \code{x} reads.
+On SQLite, the statement names this table as \code{main.<table>}, so a
+temporary table of the same name on that connection cannot receive the
+rows.
+It also stops when \code{x} has a column that the table lacks, or a
+duplicated column.
+A field that \code{x} lacks MUST have a declared type that contains
+\code{GENERATED}.
+The method does not run \code{validator_field_contents}, because the
+rows never reach R.
+  }
+  \subsection{Returns}{
+    The number of rows inserted, invisibly.
   }
 }
 

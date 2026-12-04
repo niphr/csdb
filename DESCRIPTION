@@ -1,6 +1,6 @@
 Package: csdb
 Title: An Abstracted System for Easily Working with Databases with Large Datasets
-Version: 2026.11.17
+Version: 2026.12.4
 Authors@R:
     c(
       person(

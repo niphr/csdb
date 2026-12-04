@@ -1103,6 +1103,42 @@ DBTable_v9 <- R6::R6Class(
     },
 
     #' @description
+    #' Inserts the rows of the lazy table \code{x} with one
+    #' \code{INSERT INTO ... SELECT} statement. The rows never reach R.
+    #' @details
+    #' The method supports SQLite and PostgreSQL only.
+    #' It stops before it writes when \code{x} does not read the database of
+    #' this table.
+    #' On SQLite, a different handle to the same file passes. On PostgreSQL, the
+    #' database name, server address and port MUST agree.
+    #' The statement runs on the connection of \code{x}, not on the connection
+    #' of this table. Two sessions on one database can read different rows
+    #' for one query, for example through \code{search_path}, row-level
+    #' security or a temporary table. The statement therefore copies exactly
+    #' the rows that \code{x} reads.
+    #' On SQLite, the statement names this table as \code{main.<table>}, so a
+    #' temporary table of the same name on that connection cannot receive the
+    #' rows.
+    #' It also stops when \code{x} has a column that the table lacks, or a
+    #' duplicated column.
+    #' A field that \code{x} lacks MUST have a declared type that contains
+    #' \code{GENERATED}.
+    #' The method does not run \code{validator_field_contents}, because the
+    #' rows never reach R.
+    #' @param x A lazy table (\code{tbl_lazy}) on the database of this table,
+    #'   for example from \code{$tbl()} of another table.
+    #' @return The number of rows inserted, invisibly.
+    insert_from_tbl = function(x) {
+      # insert_from_tbl_check(), insert_from_tbl_target() and
+      # insert_from_tbl_sql() are in util_database_insert_from_tbl.R.
+      # The INSERT runs on src, the connection of x.
+      src <- insert_from_tbl_check(x, self)
+      private$lazy_creation_of_table()
+      sql <- insert_from_tbl_sql(src, insert_from_tbl_target(self), x)
+      return(invisible(DBI::dbExecute(src, sql)))
+    },
+
+    #' @description
     #' Upserts data into the database table.
     #' @details
     #' The load file follows the same rules as in \code{insert_data()}: a new file in \code{tempdir()} for each call, deleted when the load returns.
