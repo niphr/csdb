@@ -17,6 +17,8 @@ Helper functions for database operations and metadata
   : Get table names, number of rows, and size information
 - [`insert_data_many()`](https://niphr.github.io/csdb/reference/insert_data_many.md)
   : Insert data into several tables in one transaction
+- [`swap_table_sql()`](https://niphr.github.io/csdb/reference/swap_table_sql.md)
+  : The SQL that moves a shadow table onto the name of a live table
 - [`csdb_set_auth_hook()`](https://niphr.github.io/csdb/reference/csdb_set_auth_hook.md)
   : Set authentication hook for database connections
 - [`csdb_get_auth_hook()`](https://niphr.github.io/csdb/reference/csdb_get_auth_hook.md)
