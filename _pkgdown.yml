@@ -30,6 +30,7 @@ reference:
   contents:
   - get_table_names_and_info
   - insert_data_many
+  - swap_table_sql
   - csdb_set_auth_hook
   - csdb_get_auth_hook
   - csdb_set_password_hook

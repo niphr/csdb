@@ -1,3 +1,8 @@
+# Version 2026.12.5
+
+## New Features
+* `swap_table_sql()` returns the SQL that moves a shadow table onto the name of a live table. The SQL also gives the indexes and the primary key the names that csdb derives for the live table. It supports SQLite and PostgreSQL, and it executes nothing.
+
 # Version 2026.12.4
 
 ## New Features
