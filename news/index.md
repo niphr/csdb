@@ -1,5 +1,19 @@
 # Changelog
 
+## Version 2026.12.8
+
+### Bug Fixes
+
+- A PostgreSQL connection sends the psqlODBC option `UnknownSizes=2`.
+  Without it, a read of a TEXT column, which `create_table()` makes a
+  VARCHAR without a length, returned at most 1,023 characters of each
+  value, without an error. Measured on Skybert on 2026-12-08: the server
+  held 10,000 characters, and dplyr and DBI reads returned 1,023. With
+  the option they returned 10,000, also for a long value after 5,000
+  short rows, and the column stayed character. A read of 1,000,000 rows
+  took 1.5 s and 262 MB, against 1.2 s and 245 MB without it. The cut
+  `plan_columns` of luft.cs9 stopped `luft_nowcast_trend`.
+
 ## Version 2026.12.5
 
 ### New Features
