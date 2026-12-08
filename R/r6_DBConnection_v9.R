@@ -232,6 +232,11 @@ odbc_quote_value <- function(x) {
 # The arguments that DBConnection_v9 gives DBI::dbConnect() for an ODBC
 # driver, after odbc::odbc().
 #
+# PostgreSQL gets UnknownSizes = 2. psqlODBC otherwise reports a VARCHAR
+# column without a length at MaxVarcharSize, and odbc cuts a longer value on
+# read without an error. create_table() makes TEXT such a column. With 2,
+# psqlODBC reports the longest value of the result.
+#
 # config   The config list of a DBConnection_v9 object.
 # returns  A named list.
 odbc_connect_args <- function(config) {
@@ -265,7 +270,8 @@ odbc_connect_args <- function(config) {
       uid = config$user,
       password = odbc_quote_value(config$password),
       database = config$db,
-      sslmode = "require"
+      sslmode = "require",
+      UnknownSizes = 2L
     ))
   } else if (config$driver %in% c("PostgreSQL Unicode")) {
     return(list(
@@ -274,7 +280,8 @@ odbc_connect_args <- function(config) {
       port = config$port,
       uid = config$user,
       password = odbc_quote_value(config$password),
-      database = config$db
+      database = config$db,
+      UnknownSizes = 2L
     ))
   } else {
     return(list(

@@ -362,7 +362,8 @@ test_that("with no hook, a connection gets the configured password as in 2026.10
       port = 5432L,
       uid = "u",
       password = I("{cfg-pw}"),
-      database = "d"
+      database = "d",
+      UnknownSizes = 2L
     )
   )
   expect_identical(rec$calls[[1]], odbc_connect_args(db$config))

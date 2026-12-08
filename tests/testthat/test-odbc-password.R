@@ -118,7 +118,7 @@ test_that("each ODBC branch passes the arguments it always did", {
   pg <- odbc_connect_args(odbc_config("PostgreSQL Unicode"))
   expect_identical(
     names(pg),
-    c("driver", "server", "port", "uid", "password", "database")
+    c("driver", "server", "port", "uid", "password", "database", "UnknownSizes")
   )
   expect_identical(pg$uid, "u")
 
@@ -127,7 +127,16 @@ test_that("each ODBC branch passes the arguments it always did", {
   )
   expect_identical(
     names(pg_ssl),
-    c("driver", "server", "port", "uid", "password", "database", "sslmode")
+    c(
+      "driver",
+      "server",
+      "port",
+      "uid",
+      "password",
+      "database",
+      "sslmode",
+      "UnknownSizes"
+    )
   )
 
   ms <- odbc_connect_args(odbc_config("ODBC Driver 17 for SQL Server"))
@@ -154,4 +163,18 @@ test_that("each ODBC branch passes the arguments it always did", {
   cfg <- odbc_config("PostgreSQL Unicode")
   cfg["password"] <- list(NULL)
   expect_null(odbc_connect_args(cfg)$password)
+})
+
+# psqlODBC reports a VARCHAR column without a length at MaxVarcharSize, and
+# odbc then cuts a longer value on read without an error. csdb creates TEXT
+# as such a column. Measured on Skybert on 2026-12-08: a value of 10,000
+# characters read back as 1,023. UnknownSizes = 2 reports the longest value
+# of the result instead, and the read returned all 10,000.
+test_that("each PostgreSQL branch sends UnknownSizes = 2", {
+  for (sslmode in c("x", "require")) {
+    args <- odbc_connect_args(
+      odbc_config("PostgreSQL Unicode", sslmode = sslmode)
+    )
+    expect_identical(args[["UnknownSizes"]], 2L)
+  }
 })
