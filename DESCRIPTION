@@ -1,6 +1,6 @@
 Package: csdb
 Title: An Abstracted System for Easily Working with Databases with Large Datasets
-Version: 2026.12.8
+Version: 2026.12.10
 Authors@R:
     c(
       person(
@@ -40,7 +40,7 @@ Imports: csutil,
     odbc,
     R6,
     RSQLite,
-    S7,
+    S7 (>= 1.0.0),
     stringr,
     utils,
     uuid (>= 1.1-0),
