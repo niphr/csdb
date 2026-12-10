@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 2026.12.10
+
+### Bug Fixes
+
+- csdb requires S7 1.0.0 or later. A csdb binary built with S7 1.0
+  stopped under S7 0.2.2 with “Can’t find property @dispatch_args” at
+  the first S7 method lookup, for example in
+  [`insert_data_many()`](https://niphr.github.io/csdb/reference/insert_data_many.md).
+  Imports named S7 without a version, so an install of csdb did not
+  update an old S7. Measured on 2026-12-10 with the r-universe binary of
+  csdb 2026.12.8: S7 1.0.0 worked and S7 0.2.2 failed.
+
 ## Version 2026.12.8
 
 ### Bug Fixes

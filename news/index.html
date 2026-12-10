@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">csdb</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,6 +52,13 @@
       <small>Source: <a href="https://github.com/niphr/csdb/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.10" id="version-20261210">Version 2026.12.10<a class="anchor" aria-label="anchor" href="#version-20261210"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-2026-12-10">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-2026-12-10"></a></h3>
+<ul><li>csdb requires S7 1.0.0 or later. A csdb binary built with S7 1.0 stopped under S7 0.2.2 with “Can’t find property <s7_generic>@dispatch_args” at the first S7 method lookup, for example in <code><a href="../reference/insert_data_many.html">insert_data_many()</a></code>. Imports named S7 without a version, so an install of csdb did not update an old S7. Measured on 2026-12-10 with the r-universe binary of csdb 2026.12.8: S7 1.0.0 worked and S7 0.2.2 failed.</s7_generic></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.8" id="version-2026128">Version 2026.12.8<a class="anchor" aria-label="anchor" href="#version-2026128"></a></h2>
 <div class="section level3">
