@@ -54,9 +54,11 @@ block changes.
 `$insert_data()`, `$upsert_data()` and `$tbl()` create the table when it is
 absent. Two cautions. When a table of that name exists and its columns differ
 from `names(field_types)`, `$create_table()` drops it and builds it again, which
-discards the rows. And csdb opens no transaction anywhere. On the two ODBC
-backends, `$keep_rows_where()` is one example: it sends its copy, its drop and
-its rename as three separate statements.
+discards the rows. And `$drop_all_rows_and_then_insert_data()` is not one
+transaction: a failed insert leaves the table empty. For a small table,
+`$replace_all_rows()` does both in one transaction. On SQL Server,
+`$keep_rows_where()` also sends its copy, its drop and its rename as three
+separate statements.
 
 ## Which function do I want?
 
@@ -65,6 +67,9 @@ its rename as three separate statements.
 | hold settings, then open and close one connection | `DBConnection_v9` |
 | insert, upsert and delete rows, and manage indexes | `DBTable_v9` |
 | re-authenticate after the first failed connection attempt | `csdb_set_auth_hook()`, `csdb_get_auth_hook()` |
+| insert into several tables in one transaction (PostgreSQL) | `insert_data_many()` |
+| collect a query, with its rows in the order of the primary key | `collect_and_sort_by_pk()` |
+| describe a table, and make synthetic data from the description | `profile_table()`, `simulate_from_profile()` |
 | read the row counts and sizes the database reports per table | `get_table_names_and_info()` |
 | accept any field types | `validator_field_types_blank()` |
 | accept any data | `validator_field_contents_blank()` |
@@ -81,5 +86,6 @@ the validator when the data is `NULL` or has no rows.
 |---|---|
 | [Introduction to csdb](https://niphr.github.io/csdb/articles/csdb.html) | The worked example. It runs, on SQLite, with no database server. |
 | [PostgreSQL and SQLite side by side](https://niphr.github.io/csdb/articles/backends.html) | The two configurations next to each other, and every difference between them. Nothing in it runs. |
+| [Synthetic data](https://niphr.github.io/csdb/articles/synthetic-data.html) | How to describe a table, and make synthetic rows from the description. |
 
 Reference pages and the changelog are at <https://niphr.github.io/csdb/>.
