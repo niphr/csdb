@@ -249,7 +249,7 @@ cat(readLines(f)[1:16], sep = "\n")
 #>     SELECT *
 #>     FROM `visits`
 #>   driver: SQLiteConnection
-#>   profiled_at: '2026-12-22T06:32:42Z'
+#>   profiled_at: '2026-12-22T10:46:32Z'
 #>   k: 5
 #>   noise: ~
 #>   max_levels: 10

@@ -140,11 +140,11 @@ dbconnection
 #> (disconnected)
 #> 
 #> Driver:              SQLite 
-#> File:                /tmp/Rtmp7ihNi9/file1ede7ed89103.sqlite
+#> File:                /tmp/RtmpECeYI6/file211f250d4156.sqlite
 dbconnection$connect()
 dbconnection$connection
 #> <SQLiteConnection>
-#>   Path: /tmp/Rtmp7ihNi9/file1ede7ed89103.sqlite
+#>   Path: /tmp/RtmpECeYI6/file211f250d4156.sqlite
 #>   Extensions: TRUE
 dbconnection$disconnect()
 class(dbconnection$connection)
@@ -199,7 +199,7 @@ dbtable$drop_all_rows()
 dbtable$insert_data(csdb::nor_covid19_cases_by_time_location)
 dbtable$tbl()
 #> # A query:  ?? x 18
-#> # Database: sqlite 3.54.1 [/tmp/Rtmp7ihNi9/file1ede7ed89103.sqlite]
+#> # Database: sqlite 3.54.1 [/tmp/RtmpECeYI6/file211f250d4156.sqlite]
 #>    granularity_time granularity_geo country_iso3 location_code border age  
 #>    <chr>            <chr>           <chr>        <chr>          <int> <chr>
 #>  1 day              county          nor          county_nor03    2020 total
