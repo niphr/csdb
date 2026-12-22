@@ -26,7 +26,7 @@ person.
 
 ``` r
 library(csdb)
-#> csdb 2026.12.10
+#> csdb 2026.12.22
 #> https://niphr.github.io/csdb/
 library(data.table)
 #> 
@@ -249,11 +249,11 @@ cat(readLines(f)[1:16], sep = "\n")
 #>     SELECT *
 #>     FROM `visits`
 #>   driver: SQLiteConnection
-#>   profiled_at: '2026-12-10T06:30:22Z'
+#>   profiled_at: '2026-12-22T06:11:57Z'
 #>   k: 5
 #>   noise: ~
 #>   max_levels: 10
-#>   csdb_version: 2026.12.10
+#>   csdb_version: 2026.12.22
 #> field_types:
 #>   id: INTEGER
 #>   date: DATE

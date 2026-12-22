@@ -130,11 +130,11 @@ Other database classes:
 
 - [`DBConnection_v9$is_connected()`](#method-DBConnection_v9-is_connected)
 
+- [`DBConnection_v9$disconnect()`](#method-DBConnection_v9-disconnect)
+
 - [`DBConnection_v9$print()`](#method-DBConnection_v9-print)
 
 - [`DBConnection_v9$connect()`](#method-DBConnection_v9-connect)
-
-- [`DBConnection_v9$disconnect()`](#method-DBConnection_v9-disconnect)
 
 - [`DBConnection_v9$clone()`](#method-DBConnection_v9-clone)
 
@@ -224,6 +224,19 @@ TRUE/FALSE.
 
 ------------------------------------------------------------------------
 
+### `DBConnection_v9$disconnect()`
+
+Disconnect from the database.
+
+The method closes only a connection that this process opened. A
+connection that another process opened stays open.
+
+#### Usage
+
+    DBConnection_v9$disconnect()
+
+------------------------------------------------------------------------
+
 ### `DBConnection_v9$print()`
 
 Class-specific print function.
@@ -261,19 +274,6 @@ message with its number, the wait and the error.
 - `attempts`:
 
   The number of attempts to connect.
-
-------------------------------------------------------------------------
-
-### `DBConnection_v9$disconnect()`
-
-Disconnect from the database.
-
-The method closes only a connection that this process opened. A
-connection that another process opened stays open.
-
-#### Usage
-
-    DBConnection_v9$disconnect()
 
 ------------------------------------------------------------------------
 

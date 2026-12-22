@@ -190,9 +190,13 @@ Other database classes:
 
 ### Public methods
 
-- [`DBTable_v9$new()`](#method-DBTable_v9-initialize)
+- [`DBTable_v9$add_indexes()`](#method-DBTable_v9-add_indexes)
 
-- [`DBTable_v9$print()`](#method-DBTable_v9-print)
+- [`DBTable_v9$drop_indexes()`](#method-DBTable_v9-drop_indexes)
+
+- [`DBTable_v9$confirm_indexes()`](#method-DBTable_v9-confirm_indexes)
+
+- [`DBTable_v9$new()`](#method-DBTable_v9-initialize)
 
 - [`DBTable_v9$connect()`](#method-DBTable_v9-connect)
 
@@ -200,43 +204,105 @@ Other database classes:
 
 - [`DBTable_v9$table_exists()`](#method-DBTable_v9-table_exists)
 
+- [`DBTable_v9$insert_from_tbl()`](#method-DBTable_v9-insert_from_tbl)
+
+- [`DBTable_v9$drop_all_rows()`](#method-DBTable_v9-drop_all_rows)
+
+- [`DBTable_v9$drop_rows_where()`](#method-DBTable_v9-drop_rows_where)
+
+- [`DBTable_v9$keep_rows_where()`](#method-DBTable_v9-keep_rows_where)
+
+- [`DBTable_v9$tbl()`](#method-DBTable_v9-tbl)
+
+- [`DBTable_v9$print_dplyr_select()`](#method-DBTable_v9-print_dplyr_select)
+
+- [`DBTable_v9$nrow()`](#method-DBTable_v9-nrow)
+
+- [`DBTable_v9$info()`](#method-DBTable_v9-info)
+
+- [`DBTable_v9$print()`](#method-DBTable_v9-print)
+
 - [`DBTable_v9$create_table()`](#method-DBTable_v9-create_table)
 
 - [`DBTable_v9$remove_table()`](#method-DBTable_v9-remove_table)
 
 - [`DBTable_v9$insert_data()`](#method-DBTable_v9-insert_data)
 
-- [`DBTable_v9$insert_from_tbl()`](#method-DBTable_v9-insert_from_tbl)
-
 - [`DBTable_v9$upsert_data()`](#method-DBTable_v9-upsert_data)
 
-- [`DBTable_v9$drop_all_rows()`](#method-DBTable_v9-drop_all_rows)
-
 - [`DBTable_v9$replace_all_rows()`](#method-DBTable_v9-replace_all_rows)
-
-- [`DBTable_v9$drop_rows_where()`](#method-DBTable_v9-drop_rows_where)
-
-- [`DBTable_v9$keep_rows_where()`](#method-DBTable_v9-keep_rows_where)
 
 - [`DBTable_v9$drop_all_rows_and_then_upsert_data()`](#method-DBTable_v9-drop_all_rows_and_then_upsert_data)
 
 - [`DBTable_v9$drop_all_rows_and_then_insert_data()`](#method-DBTable_v9-drop_all_rows_and_then_insert_data)
 
-- [`DBTable_v9$tbl()`](#method-DBTable_v9-tbl)
-
-- [`DBTable_v9$print_dplyr_select()`](#method-DBTable_v9-print_dplyr_select)
-
-- [`DBTable_v9$add_indexes()`](#method-DBTable_v9-add_indexes)
-
-- [`DBTable_v9$drop_indexes()`](#method-DBTable_v9-drop_indexes)
-
-- [`DBTable_v9$confirm_indexes()`](#method-DBTable_v9-confirm_indexes)
-
-- [`DBTable_v9$nrow()`](#method-DBTable_v9-nrow)
-
-- [`DBTable_v9$info()`](#method-DBTable_v9-info)
-
 - [`DBTable_v9$clone()`](#method-DBTable_v9-clone)
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$add_indexes()`
+
+Adds indexes to the database table from \`self\$indexes\`. Creates each
+index in \`self\$indexes\` exactly once, even when the table does not
+exist yet and this call is what creates it.
+
+The names in \`self\$indexes\` are logical names. Each index reaches the
+database under a physical name. That name carries the table identity.
+Two tables in one schema that declare the same logical name therefore
+ask for different index names.
+
+After each create, the method reads the catalogue. It raises when the
+index is absent from this table, and when the index covers columns other
+than the declared ones.
+
+That check is defined for SQLite and for PostgreSQL, and for no other
+backend. On any other backend the method creates each index and does NOT
+verify it.
+
+#### Usage
+
+    DBTable_v9$add_indexes()
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$drop_indexes()`
+
+Drops all indexes from the database table.
+
+The method drops the physical name that \`add_indexes()\` created, for
+every logical name in \`self\$indexes\`. An index that a legacy release
+created under the logical name is not dropped here.
+
+#### Usage
+
+    DBTable_v9$drop_indexes()
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$confirm_indexes()`
+
+Confirms that the database holds every index declared in
+\`self\$indexes\`, on this table, with the declared columns in the
+declared order.
+
+The method never drops an index to reconcile. It takes one of four
+actions per declared index:
+
+- present with the declared columns: nothing.
+
+- absent: add it.
+
+- present with other columns: raise.
+
+- any index csdb did not name: ignore it.
+
+The method reads an index definition on SQLite and on PostgreSQL only.
+On any other backend it checks the name alone, so it cannot see a change
+of columns.
+
+#### Usage
+
+    DBTable_v9$confirm_indexes()
 
 ------------------------------------------------------------------------
 
@@ -309,22 +375,6 @@ A new \`DBTable_v9\` object.
 
 ------------------------------------------------------------------------
 
-### `DBTable_v9$print()`
-
-Class-specific print function.
-
-#### Usage
-
-    DBTable_v9$print(...)
-
-#### Arguments
-
-- `...`:
-
-  Not used.
-
-------------------------------------------------------------------------
-
 ### `DBTable_v9$connect()`
 
 Connect to the database.
@@ -354,6 +404,154 @@ Does the table exist?
 #### Usage
 
     DBTable_v9$table_exists()
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$insert_from_tbl()`
+
+Inserts the rows of the lazy table `x` with one `INSERT INTO ... SELECT`
+statement. The rows never reach R.
+
+#### Usage
+
+    DBTable_v9$insert_from_tbl(x)
+
+#### Arguments
+
+- `x`:
+
+  A lazy table (`tbl_lazy`) on the database of this table, for example
+  from `$tbl()` of another table.
+
+#### Details
+
+The method supports SQLite and PostgreSQL only. It stops before it
+writes when `x` does not read the database of this table. On SQLite, a
+different handle to the same file passes. On PostgreSQL, the database
+name, server address and port MUST agree. The statement runs on the
+connection of `x`, not on the connection of this table. Two sessions on
+one database can read different rows for one query, for example through
+`search_path`, row-level security or a temporary table. The statement
+therefore copies exactly the rows that `x` reads. On SQLite, the
+statement names this table as `main.<table>`, so a temporary table of
+the same name on that connection cannot receive the rows. It also stops
+when `x` has a column that the table lacks, or a duplicated column. A
+field that `x` lacks MUST have a declared type that contains
+`GENERATED`. The method does not run `validator_field_contents`, because
+the rows never reach R.
+
+#### Returns
+
+The number of rows inserted, invisibly.
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$drop_all_rows()`
+
+Drops all rows in the database table.
+
+#### Usage
+
+    DBTable_v9$drop_all_rows()
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$drop_rows_where()`
+
+Drops rows in the database table according to the SQL condition.
+
+#### Usage
+
+    DBTable_v9$drop_rows_where(condition)
+
+#### Arguments
+
+- `condition`:
+
+  SQL text condition.
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$keep_rows_where()`
+
+Keeps rows in the database table according to the SQL condition.
+
+#### Usage
+
+    DBTable_v9$keep_rows_where(condition)
+
+#### Arguments
+
+- `condition`:
+
+  SQL text condition.
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$tbl()`
+
+Provides access to the database table via dplyr::tbl. The lazy table
+carries `self$keys` as the attribute `csdb_pk`.
+[`collect_and_sort_by_pk`](https://niphr.github.io/csdb/reference/collect_and_sort_by_pk.md)
+reads it to sort the collected rows.
+
+#### Usage
+
+    DBTable_v9$tbl()
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$print_dplyr_select()`
+
+Prints a template dplyr::select call that you can copy and paste for all
+your variables.
+
+#### Usage
+
+    DBTable_v9$print_dplyr_select()
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$nrow()`
+
+Gets the number of rows in the database table.
+
+#### Usage
+
+    DBTable_v9$nrow(use_count = FALSE)
+
+#### Arguments
+
+- `use_count`:
+
+  If TRUE, then uses the count command, which is slow but accurate. If
+  FALSE, then uses summary statistics, which is fast but inaccurate.
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$info()`
+
+Gets the information about the database table.
+
+#### Usage
+
+    DBTable_v9$info()
+
+------------------------------------------------------------------------
+
+### `DBTable_v9$print()`
+
+Class-specific print function.
+
+#### Usage
+
+    DBTable_v9$print(...)
+
+#### Arguments
+
+- `...`:
+
+  Not used.
 
 ------------------------------------------------------------------------
 
@@ -452,45 +650,6 @@ default file in every case, also after a write that fails partway.
 
 ------------------------------------------------------------------------
 
-### `DBTable_v9$insert_from_tbl()`
-
-Inserts the rows of the lazy table `x` with one `INSERT INTO ... SELECT`
-statement. The rows never reach R.
-
-#### Usage
-
-    DBTable_v9$insert_from_tbl(x)
-
-#### Arguments
-
-- `x`:
-
-  A lazy table (`tbl_lazy`) on the database of this table, for example
-  from `$tbl()` of another table.
-
-#### Details
-
-The method supports SQLite and PostgreSQL only. It stops before it
-writes when `x` does not read the database of this table. On SQLite, a
-different handle to the same file passes. On PostgreSQL, the database
-name, server address and port MUST agree. The statement runs on the
-connection of `x`, not on the connection of this table. Two sessions on
-one database can read different rows for one query, for example through
-`search_path`, row-level security or a temporary table. The statement
-therefore copies exactly the rows that `x` reads. On SQLite, the
-statement names this table as `main.<table>`, so a temporary table of
-the same name on that connection cannot receive the rows. It also stops
-when `x` has a column that the table lacks, or a duplicated column. A
-field that `x` lacks MUST have a declared type that contains
-`GENERATED`. The method does not run `validator_field_contents`, because
-the rows never reach R.
-
-#### Returns
-
-The number of rows inserted, invisibly.
-
-------------------------------------------------------------------------
-
 ### `DBTable_v9$upsert_data()`
 
 Upserts data into the database table.
@@ -537,16 +696,6 @@ deleted when the load returns.
 
 ------------------------------------------------------------------------
 
-### `DBTable_v9$drop_all_rows()`
-
-Drops all rows in the database table.
-
-#### Usage
-
-    DBTable_v9$drop_all_rows()
-
-------------------------------------------------------------------------
-
 ### `DBTable_v9$replace_all_rows()`
 
 Replaces every row of the database table with `newdata`, in one
@@ -572,38 +721,6 @@ therefore start from an empty table.
 - `newdata`:
 
   The data that replaces the rows.
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$drop_rows_where()`
-
-Drops rows in the database table according to the SQL condition.
-
-#### Usage
-
-    DBTable_v9$drop_rows_where(condition)
-
-#### Arguments
-
-- `condition`:
-
-  SQL text condition.
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$keep_rows_where()`
-
-Keeps rows in the database table according to the SQL condition.
-
-#### Usage
-
-    DBTable_v9$keep_rows_where(condition)
-
-#### Arguments
-
-- `condition`:
-
-  SQL text condition.
 
 ------------------------------------------------------------------------
 
@@ -687,123 +804,6 @@ Drops all rows in the database table and then inserts data.
   [`DBConnection_v9`](https://niphr.github.io/csdb/reference/DBConnection_v9.md).
   The default of 3600 s is the 60 minutes after which Airflow kills a
   norsyss task.
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$tbl()`
-
-Provides access to the database table via dplyr::tbl. The lazy table
-carries `self$keys` as the attribute `csdb_pk`.
-[`collect_and_sort_by_pk`](https://niphr.github.io/csdb/reference/collect_and_sort_by_pk.md)
-reads it to sort the collected rows.
-
-#### Usage
-
-    DBTable_v9$tbl()
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$print_dplyr_select()`
-
-Prints a template dplyr::select call that you can copy and paste for all
-your variables.
-
-#### Usage
-
-    DBTable_v9$print_dplyr_select()
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$add_indexes()`
-
-Adds indexes to the database table from \`self\$indexes\`. Creates each
-index in \`self\$indexes\` exactly once, even when the table does not
-exist yet and this call is what creates it.
-
-The names in \`self\$indexes\` are logical names. Each index reaches the
-database under a physical name. That name carries the table identity.
-Two tables in one schema that declare the same logical name therefore
-ask for different index names.
-
-After each create, the method reads the catalogue. It raises when the
-index is absent from this table, and when the index covers columns other
-than the declared ones.
-
-That check is defined for SQLite and for PostgreSQL, and for no other
-backend. On any other backend the method creates each index and does NOT
-verify it.
-
-#### Usage
-
-    DBTable_v9$add_indexes()
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$drop_indexes()`
-
-Drops all indexes from the database table.
-
-The method drops the physical name that \`add_indexes()\` created, for
-every logical name in \`self\$indexes\`. An index that a legacy release
-created under the logical name is not dropped here.
-
-#### Usage
-
-    DBTable_v9$drop_indexes()
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$confirm_indexes()`
-
-Confirms that the database holds every index declared in
-\`self\$indexes\`, on this table, with the declared columns in the
-declared order.
-
-The method never drops an index to reconcile. It takes one of four
-actions per declared index:
-
-- present with the declared columns: nothing.
-
-- absent: add it.
-
-- present with other columns: raise.
-
-- any index csdb did not name: ignore it.
-
-The method reads an index definition on SQLite and on PostgreSQL only.
-On any other backend it checks the name alone, so it cannot see a change
-of columns.
-
-#### Usage
-
-    DBTable_v9$confirm_indexes()
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$nrow()`
-
-Gets the number of rows in the database table.
-
-#### Usage
-
-    DBTable_v9$nrow(use_count = FALSE)
-
-#### Arguments
-
-- `use_count`:
-
-  If TRUE, then uses the count command, which is slow but accurate. If
-  FALSE, then uses summary statistics, which is fast but inaccurate.
-
-------------------------------------------------------------------------
-
-### `DBTable_v9$info()`
-
-Gets the information about the database table.
-
-#### Usage
-
-    DBTable_v9$info()
 
 ------------------------------------------------------------------------
 

@@ -11,7 +11,7 @@ combines database connectivity with data validation and bulk operations."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">csdb</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,34 +228,87 @@ the index when it is absent. On any other backend csdb checks nothing.</p>
 
 <div class="section">
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
-<p></p><ul><li><p><a href="#method-DBTable_v9-initialize"><code>DBTable_v9$new()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-print"><code>DBTable_v9$print()</code></a></p></li>
+<p></p><ul><li><p><a href="#method-DBTable_v9-add_indexes"><code>DBTable_v9$add_indexes()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-drop_indexes"><code>DBTable_v9$drop_indexes()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-confirm_indexes"><code>DBTable_v9$confirm_indexes()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-initialize"><code>DBTable_v9$new()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-connect"><code>DBTable_v9$connect()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-disconnect"><code>DBTable_v9$disconnect()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-table_exists"><code>DBTable_v9$table_exists()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-insert_from_tbl"><code>DBTable_v9$insert_from_tbl()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-drop_all_rows"><code>DBTable_v9$drop_all_rows()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-drop_rows_where"><code>DBTable_v9$drop_rows_where()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-keep_rows_where"><code>DBTable_v9$keep_rows_where()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-tbl"><code>DBTable_v9$tbl()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-print_dplyr_select"><code>DBTable_v9$print_dplyr_select()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-nrow"><code>DBTable_v9$nrow()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-info"><code>DBTable_v9$info()</code></a></p></li>
+<li><p><a href="#method-DBTable_v9-print"><code>DBTable_v9$print()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-create_table"><code>DBTable_v9$create_table()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-remove_table"><code>DBTable_v9$remove_table()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-insert_data"><code>DBTable_v9$insert_data()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-insert_from_tbl"><code>DBTable_v9$insert_from_tbl()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-upsert_data"><code>DBTable_v9$upsert_data()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-drop_all_rows"><code>DBTable_v9$drop_all_rows()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-replace_all_rows"><code>DBTable_v9$replace_all_rows()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-drop_rows_where"><code>DBTable_v9$drop_rows_where()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-keep_rows_where"><code>DBTable_v9$keep_rows_where()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-drop_all_rows_and_then_upsert_data"><code>DBTable_v9$drop_all_rows_and_then_upsert_data()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-drop_all_rows_and_then_insert_data"><code>DBTable_v9$drop_all_rows_and_then_insert_data()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-tbl"><code>DBTable_v9$tbl()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-print_dplyr_select"><code>DBTable_v9$print_dplyr_select()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-add_indexes"><code>DBTable_v9$add_indexes()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-drop_indexes"><code>DBTable_v9$drop_indexes()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-confirm_indexes"><code>DBTable_v9$confirm_indexes()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-nrow"><code>DBTable_v9$nrow()</code></a></p></li>
-<li><p><a href="#method-DBTable_v9-info"><code>DBTable_v9$info()</code></a></p></li>
 <li><p><a href="#method-DBTable_v9-clone"><code>DBTable_v9$clone()</code></a></p></li>
-</ul></div><p></p><hr><a id="method-DBTable_v9-initialize"></a><div class="section">
+</ul></div><p></p><hr><a id="method-DBTable_v9-add_indexes"></a><div class="section">
+<h3 id="dbtable-v-add-indexes-"><code>DBTable_v9$add_indexes()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-add-indexes-"></a></h3>
+<p>Adds indexes to the database table from `self$indexes`. Creates each
+index in `self$indexes` exactly once, even when the table does not
+exist yet and this call is what creates it.</p>
+<p>The names in `self$indexes` are logical names. Each index reaches the
+database under a physical name. That name carries the table identity.
+Two tables in one schema that declare the same logical name therefore
+ask for different index names.</p>
+<p>After each create, the method reads the catalogue. It raises when the
+index is absent from this table, and when the index covers columns
+other than the declared ones.</p>
+<p>That check is defined for SQLite and for PostgreSQL, and for no other
+backend. On any other backend the method creates each index and does
+NOT verify it.</p><div class="section">
+<h4 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">add_indexes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-drop_indexes"></a><div class="section">
+<h3 id="dbtable-v-drop-indexes-"><code>DBTable_v9$drop_indexes()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-drop-indexes-"></a></h3>
+<p>Drops all indexes from the database table.</p>
+<p>The method drops the physical name that `add_indexes()` created, for
+every logical name in `self$indexes`. An index that a legacy release
+created under the logical name is not dropped here.</p><div class="section">
+<h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">drop_indexes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-confirm_indexes"></a><div class="section">
+<h3 id="dbtable-v-confirm-indexes-"><code>DBTable_v9$confirm_indexes()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-confirm-indexes-"></a></h3>
+<p>Confirms that the database holds every index declared in
+`self$indexes`, on this table, with the declared columns in the
+declared order.</p>
+<p>The method never drops an index to reconcile. It takes one of four
+actions per declared index:</p>
+<ul><li><p>present with the declared columns: nothing.</p></li>
+<li><p>absent: add it.</p></li>
+<li><p>present with other columns: raise.</p></li>
+<li><p>any index csdb did not name: ignore it.</p></li>
+</ul><p>The method reads an index definition on SQLite and on PostgreSQL only.
+On any other backend it checks the name alone, so it cannot see a
+change of columns.</p><div class="section">
+<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">confirm_indexes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-initialize"></a><div class="section">
 <h3 id="dbtable-v-new-"><code>DBTable_v9$new()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-new-"></a></h3>
 <p>Create a new DBTable_v9 object.</p><div class="section">
-<h4 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h4>
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va"><a href="../reference/DBTable_v9.html">DBTable_v9</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
 <span>  <span class="va">dbconfig</span>,</span>
 <span>  <span class="va">table_name</span>,</span>
@@ -306,26 +359,10 @@ forward the earlier seven positionally.</p></dd>
 
 </div>
 
-<p></p><hr><a id="method-DBTable_v9-print"></a><div class="section">
-<h3 id="dbtable-v-print-"><code>DBTable_v9$print()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-print-"></a></h3>
-<p>Class-specific print function.</p><div class="section">
-<h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>...</code></dt>
-<dd><p>Not used.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div>
-
 <p></p><hr><a id="method-DBTable_v9-connect"></a><div class="section">
 <h3 id="dbtable-v-connect-"><code>DBTable_v9$connect()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-connect-"></a></h3>
 <p>Connect to the database.</p><div class="section">
-<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">connect</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -336,7 +373,7 @@ forward the earlier seven positionally.</p></dd>
 <p>Disconnect from the database. This does nothing when the connection came
 from the <code>dbconnection</code> argument, because the caller owns that
 connection.</p><div class="section">
-<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">disconnect</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -345,80 +382,8 @@ connection.</p><div class="section">
 <p></p><hr><a id="method-DBTable_v9-table_exists"></a><div class="section">
 <h3 id="dbtable-v-table-exists-"><code>DBTable_v9$table_exists()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-table-exists-"></a></h3>
 <p>Does the table exist?</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">table_exists</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-create_table"></a><div class="section">
-<h3 id="dbtable-v-create-table-"><code>DBTable_v9$create_table()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-create-table-"></a></h3>
-<p>Create the database table. When the table exists and its fields differ
-from <code>field_types</code>, this drops the table with all its rows and
-creates it again.</p>
-<p>The fields differ when the names or their order differ, as
-<code>check_fields_match()</code> compares them. Do not call this on a table
-whose rows you need, unless <code>field_types</code> matches the table.</p>
-<p>You rarely call this yourself. <code>connect()</code>, <code>tbl()</code> and 12
-other public methods call it once per object, through the private
-method <code>lazy_creation_of_table()</code>. 14 of the 22 public methods
-therefore can drop the table.</p>
-<p>When the table exists and its fields match, this creates each declared
-index that is missing. See the section "Indexes on a table that
-exists".</p>
-<p>On PostgreSQL, a field type DOUBLE creates a <code>double precision</code>
-column. A <code>real</code> column declared DOUBLE in a table that exists
-counts as matching. It becomes <code>double precision</code> with one
-<code>ALTER TABLE</code>, and the table keeps its rows. See the section
-"PostgreSQL double precision" of <code><a href="DBConnection_v9.html">DBConnection_v9</a></code>.</p><div class="section">
-<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">create_table</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-remove_table"></a><div class="section">
-<h3 id="dbtable-v-remove-table-"><code>DBTable_v9$remove_table()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-remove-table-"></a></h3>
-<p>Drop the database table.</p><div class="section">
 <h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">remove_table</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-insert_data"></a><div class="section">
-<h3 id="dbtable-v-insert-data-"><code>DBTable_v9$insert_data()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-insert-data-"></a></h3>
-<p>Inserts data into the database table.</p><div class="section">
-<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">insert_data</span><span class="op">(</span></span>
-<span>  <span class="va">newdata</span>,</span>
-<span>  confirm_insert_via_nrow <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  load_timeout <span class="op">=</span> <span class="fl">3600</span></span>
-<span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
-<dd><p>The data to insert.</p></dd>
-
-      <dt><code>confirm_insert_via_nrow</code></dt>
-<dd><p>If TRUE, a PostgreSQL or SQL Server load that stops on a duplicate key is upserted once instead. Otherwise the method counts the rows after the insert, and upserts when the table holds fewer rows than <code>newdata</code>. It stops when the table still holds fewer rows than <code>newdata</code> after the upsert.</p></dd>
-
-      <dt><code>verbose</code></dt>
-<dd><p>Boolean.</p></dd>
-
-      <dt><code>load_timeout</code></dt>
-<dd><p>The longest time in seconds that one load MAY run. On SQL Server, csdb then kills <code>bcp</code> and stops with an error of class <code>csdb_load_ambiguous</code>, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of <code><a href="DBConnection_v9.html">DBConnection_v9</a></code>. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.</p></dd>
-
-
-</dl><p></p></div>
-</div><p></p><div class="section">
-<h4 id="details-1">Details<a class="anchor" aria-label="anchor" href="#details-1"></a></h4>
-<p>For SQL Server and MySQL, the method writes <code>newdata</code> to a new load file in <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code> for each call.
-csdb deletes that file when the load returns, also after a failed load.
-A write that fails partway leaves the file in <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>. PostgreSQL and SQLite write no file.
-Called without <code>file</code>, the internal load methods default to a new file from <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile()</a></code>.
-They delete that default file in every case, also after a write that fails partway.</p>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">table_exists</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 </div>
@@ -427,10 +392,10 @@ They delete that default file in every case, also after a write that fails partw
 <h3 id="dbtable-v-insert-from-tbl-"><code>DBTable_v9$insert_from_tbl()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-insert-from-tbl-"></a></h3>
 <p>Inserts the rows of the lazy table <code>x</code> with one
 <code>INSERT INTO ... SELECT</code> statement. The rows never reach R.</p><div class="section">
-<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
+<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">insert_from_tbl</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>x</code></dt>
 <dd><p>A lazy table (<code>tbl_lazy</code>) on the database of this table,
 for example from <code>$tbl()</code> of another table.</p></dd>
@@ -438,7 +403,7 @@ for example from <code>$tbl()</code> of another table.</p></dd>
 
 </dl><p></p></div>
 </div><p></p><div class="section">
-<h4 id="details-2">Details<a class="anchor" aria-label="anchor" href="#details-2"></a></h4>
+<h4 id="details-1">Details<a class="anchor" aria-label="anchor" href="#details-1"></a></h4>
 <p>The method supports SQLite and PostgreSQL only.
 It stops before it writes when <code>x</code> does not read the database of
 this table.
@@ -465,10 +430,184 @@ rows never reach R.</p>
 
 </div>
 
+<p></p><hr><a id="method-DBTable_v9-drop_all_rows"></a><div class="section">
+<h3 id="dbtable-v-drop-all-rows-"><code>DBTable_v9$drop_all_rows()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-drop-all-rows-"></a></h3>
+<p>Drops all rows in the database table.</p><div class="section">
+<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">drop_all_rows</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-drop_rows_where"></a><div class="section">
+<h3 id="dbtable-v-drop-rows-where-"><code>DBTable_v9$drop_rows_where()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-drop-rows-where-"></a></h3>
+<p>Drops rows in the database table according to the SQL condition.</p><div class="section">
+<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">drop_rows_where</span><span class="op">(</span><span class="va">condition</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>condition</code></dt>
+<dd><p>SQL text condition.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-keep_rows_where"></a><div class="section">
+<h3 id="dbtable-v-keep-rows-where-"><code>DBTable_v9$keep_rows_where()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-keep-rows-where-"></a></h3>
+<p>Keeps rows in the database table according to the SQL condition.</p><div class="section">
+<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">keep_rows_where</span><span class="op">(</span><span class="va">condition</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>condition</code></dt>
+<dd><p>SQL text condition.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-tbl"></a><div class="section">
+<h3 id="dbtable-v-tbl-"><code>DBTable_v9$tbl()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-tbl-"></a></h3>
+<p>Provides access to the database table via dplyr::tbl.
+The lazy table carries <code>self$keys</code> as the attribute <code>csdb_pk</code>.
+<code><a href="collect_and_sort_by_pk.html">collect_and_sort_by_pk</a></code> reads it to sort the collected rows.</p><div class="section">
+<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">tbl</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-print_dplyr_select"></a><div class="section">
+<h3 id="dbtable-v-print-dplyr-select-"><code>DBTable_v9$print_dplyr_select()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-print-dplyr-select-"></a></h3>
+<p>Prints a template dplyr::select call that you can copy and paste for all your variables.</p><div class="section">
+<h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">print_dplyr_select</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-nrow"></a><div class="section">
+<h3 id="dbtable-v-nrow-"><code>DBTable_v9$nrow()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-nrow-"></a></h3>
+<p>Gets the number of rows in the database table.</p><div class="section">
+<h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">nrow</span><span class="op">(</span>use_count <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>use_count</code></dt>
+<dd><p>If TRUE, then uses the count command, which is slow but accurate. If FALSE, then uses summary statistics, which is fast but inaccurate.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-info"></a><div class="section">
+<h3 id="dbtable-v-info-"><code>DBTable_v9$info()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-info-"></a></h3>
+<p>Gets the information about the database table.</p><div class="section">
+<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">info</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-print"></a><div class="section">
+<h3 id="dbtable-v-print-"><code>DBTable_v9$print()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-print-"></a></h3>
+<p>Class-specific print function.</p><div class="section">
+<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>...</code></dt>
+<dd><p>Not used.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-create_table"></a><div class="section">
+<h3 id="dbtable-v-create-table-"><code>DBTable_v9$create_table()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-create-table-"></a></h3>
+<p>Create the database table. When the table exists and its fields differ
+from <code>field_types</code>, this drops the table with all its rows and
+creates it again.</p>
+<p>The fields differ when the names or their order differ, as
+<code>check_fields_match()</code> compares them. Do not call this on a table
+whose rows you need, unless <code>field_types</code> matches the table.</p>
+<p>You rarely call this yourself. <code>connect()</code>, <code>tbl()</code> and 12
+other public methods call it once per object, through the private
+method <code>lazy_creation_of_table()</code>. 14 of the 22 public methods
+therefore can drop the table.</p>
+<p>When the table exists and its fields match, this creates each declared
+index that is missing. See the section "Indexes on a table that
+exists".</p>
+<p>On PostgreSQL, a field type DOUBLE creates a <code>double precision</code>
+column. A <code>real</code> column declared DOUBLE in a table that exists
+counts as matching. It becomes <code>double precision</code> with one
+<code>ALTER TABLE</code>, and the table keeps its rows. See the section
+"PostgreSQL double precision" of <code><a href="DBConnection_v9.html">DBConnection_v9</a></code>.</p><div class="section">
+<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">create_table</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-remove_table"></a><div class="section">
+<h3 id="dbtable-v-remove-table-"><code>DBTable_v9$remove_table()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-remove-table-"></a></h3>
+<p>Drop the database table.</p><div class="section">
+<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">remove_table</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBTable_v9-insert_data"></a><div class="section">
+<h3 id="dbtable-v-insert-data-"><code>DBTable_v9$insert_data()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-insert-data-"></a></h3>
+<p>Inserts data into the database table.</p><div class="section">
+<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">insert_data</span><span class="op">(</span></span>
+<span>  <span class="va">newdata</span>,</span>
+<span>  confirm_insert_via_nrow <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  load_timeout <span class="op">=</span> <span class="fl">3600</span></span>
+<span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
+<dd><p>The data to insert.</p></dd>
+
+      <dt><code>confirm_insert_via_nrow</code></dt>
+<dd><p>If TRUE, a PostgreSQL or SQL Server load that stops on a duplicate key is upserted once instead. Otherwise the method counts the rows after the insert, and upserts when the table holds fewer rows than <code>newdata</code>. It stops when the table still holds fewer rows than <code>newdata</code> after the upsert.</p></dd>
+
+      <dt><code>verbose</code></dt>
+<dd><p>Boolean.</p></dd>
+
+      <dt><code>load_timeout</code></dt>
+<dd><p>The longest time in seconds that one load MAY run. On SQL Server, csdb then kills <code>bcp</code> and stops with an error of class <code>csdb_load_ambiguous</code>, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of <code><a href="DBConnection_v9.html">DBConnection_v9</a></code>. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.</p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="details-2">Details<a class="anchor" aria-label="anchor" href="#details-2"></a></h4>
+<p>For SQL Server and MySQL, the method writes <code>newdata</code> to a new load file in <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code> for each call.
+csdb deletes that file when the load returns, also after a failed load.
+A write that fails partway leaves the file in <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>. PostgreSQL and SQLite write no file.
+Called without <code>file</code>, the internal load methods default to a new file from <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile()</a></code>.
+They delete that default file in every case, also after a write that fails partway.</p>
+</div>
+
+</div>
+
 <p></p><hr><a id="method-DBTable_v9-upsert_data"></a><div class="section">
 <h3 id="dbtable-v-upsert-data-"><code>DBTable_v9$upsert_data()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-upsert-data-"></a></h3>
 <p>Upserts data into the database table.</p><div class="section">
-<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">upsert_data</span><span class="op">(</span></span>
 <span>  <span class="va">newdata</span>,</span>
 <span>  drop_indexes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">self</span><span class="op">$</span><span class="va">indexes</span><span class="op">)</span>,</span>
@@ -476,7 +615,7 @@ rows never reach R.</p>
 <span>  load_timeout <span class="op">=</span> <span class="fl">3600</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
 <dd><p>The data to insert.</p></dd>
 
@@ -498,15 +637,6 @@ rows never reach R.</p>
 
 </div>
 
-<p></p><hr><a id="method-DBTable_v9-drop_all_rows"></a><div class="section">
-<h3 id="dbtable-v-drop-all-rows-"><code>DBTable_v9$drop_all_rows()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-drop-all-rows-"></a></h3>
-<p>Drops all rows in the database table.</p><div class="section">
-<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">drop_all_rows</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
 <p></p><hr><a id="method-DBTable_v9-replace_all_rows"></a><div class="section">
 <h3 id="dbtable-v-replace-all-rows-"><code>DBTable_v9$replace_all_rows()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-replace-all-rows-"></a></h3>
 <p>Replaces every row of the database table with <code>newdata</code>, in one
@@ -518,44 +648,12 @@ name in <code>names(field_types)</code> once, and no other column.</p>
 <p>A change of <code>field_types</code> still drops and creates the table again
 first, through <code>create_table()</code>. The first call after a schema
 change can therefore start from an empty table.</p><div class="section">
-<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
+<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">replace_all_rows</span><span class="op">(</span><span class="va">newdata</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
 <dd><p>The data that replaces the rows.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-drop_rows_where"></a><div class="section">
-<h3 id="dbtable-v-drop-rows-where-"><code>DBTable_v9$drop_rows_where()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-drop-rows-where-"></a></h3>
-<p>Drops rows in the database table according to the SQL condition.</p><div class="section">
-<h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">drop_rows_where</span><span class="op">(</span><span class="va">condition</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>condition</code></dt>
-<dd><p>SQL text condition.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-keep_rows_where"></a><div class="section">
-<h3 id="dbtable-v-keep-rows-where-"><code>DBTable_v9$keep_rows_where()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-keep-rows-where-"></a></h3>
-<p>Keeps rows in the database table according to the SQL condition.</p><div class="section">
-<h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">keep_rows_where</span><span class="op">(</span><span class="va">condition</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>condition</code></dt>
-<dd><p>SQL text condition.</p></dd>
 
 
 </dl><p></p></div>
@@ -566,7 +664,7 @@ change can therefore start from an empty table.</p><div class="section">
 <p></p><hr><a id="method-DBTable_v9-drop_all_rows_and_then_upsert_data"></a><div class="section">
 <h3 id="dbtable-v-drop-all-rows-and-then-upsert-data-"><code>DBTable_v9$drop_all_rows_and_then_upsert_data()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-drop-all-rows-and-then-upsert-data-"></a></h3>
 <p>Drops all rows in the database table and then upserts data.</p><div class="section">
-<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
+<h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">drop_all_rows_and_then_upsert_data</span><span class="op">(</span></span>
 <span>  <span class="va">newdata</span>,</span>
 <span>  drop_indexes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">self</span><span class="op">$</span><span class="va">indexes</span><span class="op">)</span>,</span>
@@ -574,7 +672,7 @@ change can therefore start from an empty table.</p><div class="section">
 <span>  load_timeout <span class="op">=</span> <span class="fl">3600</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
 <dd><p>The data to insert.</p></dd>
 
@@ -596,7 +694,7 @@ change can therefore start from an empty table.</p><div class="section">
 <p></p><hr><a id="method-DBTable_v9-drop_all_rows_and_then_insert_data"></a><div class="section">
 <h3 id="dbtable-v-drop-all-rows-and-then-insert-data-"><code>DBTable_v9$drop_all_rows_and_then_insert_data()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-drop-all-rows-and-then-insert-data-"></a></h3>
 <p>Drops all rows in the database table and then inserts data.</p><div class="section">
-<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
+<h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">drop_all_rows_and_then_insert_data</span><span class="op">(</span></span>
 <span>  <span class="va">newdata</span>,</span>
 <span>  confirm_insert_via_nrow <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -604,7 +702,7 @@ change can therefore start from an empty table.</p><div class="section">
 <span>  load_timeout <span class="op">=</span> <span class="fl">3600</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
+<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
 <dd><p>The data to insert.</p></dd>
 
@@ -619,104 +717,6 @@ change can therefore start from an empty table.</p><div class="section">
 
 
 </dl><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-tbl"></a><div class="section">
-<h3 id="dbtable-v-tbl-"><code>DBTable_v9$tbl()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-tbl-"></a></h3>
-<p>Provides access to the database table via dplyr::tbl.
-The lazy table carries <code>self$keys</code> as the attribute <code>csdb_pk</code>.
-<code><a href="collect_and_sort_by_pk.html">collect_and_sort_by_pk</a></code> reads it to sort the collected rows.</p><div class="section">
-<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">tbl</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-print_dplyr_select"></a><div class="section">
-<h3 id="dbtable-v-print-dplyr-select-"><code>DBTable_v9$print_dplyr_select()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-print-dplyr-select-"></a></h3>
-<p>Prints a template dplyr::select call that you can copy and paste for all your variables.</p><div class="section">
-<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">print_dplyr_select</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-add_indexes"></a><div class="section">
-<h3 id="dbtable-v-add-indexes-"><code>DBTable_v9$add_indexes()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-add-indexes-"></a></h3>
-<p>Adds indexes to the database table from `self$indexes`. Creates each
-index in `self$indexes` exactly once, even when the table does not
-exist yet and this call is what creates it.</p>
-<p>The names in `self$indexes` are logical names. Each index reaches the
-database under a physical name. That name carries the table identity.
-Two tables in one schema that declare the same logical name therefore
-ask for different index names.</p>
-<p>After each create, the method reads the catalogue. It raises when the
-index is absent from this table, and when the index covers columns
-other than the declared ones.</p>
-<p>That check is defined for SQLite and for PostgreSQL, and for no other
-backend. On any other backend the method creates each index and does
-NOT verify it.</p><div class="section">
-<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">add_indexes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-drop_indexes"></a><div class="section">
-<h3 id="dbtable-v-drop-indexes-"><code>DBTable_v9$drop_indexes()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-drop-indexes-"></a></h3>
-<p>Drops all indexes from the database table.</p>
-<p>The method drops the physical name that `add_indexes()` created, for
-every logical name in `self$indexes`. An index that a legacy release
-created under the logical name is not dropped here.</p><div class="section">
-<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">drop_indexes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-confirm_indexes"></a><div class="section">
-<h3 id="dbtable-v-confirm-indexes-"><code>DBTable_v9$confirm_indexes()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-confirm-indexes-"></a></h3>
-<p>Confirms that the database holds every index declared in
-`self$indexes`, on this table, with the declared columns in the
-declared order.</p>
-<p>The method never drops an index to reconcile. It takes one of four
-actions per declared index:</p>
-<ul><li><p>present with the declared columns: nothing.</p></li>
-<li><p>absent: add it.</p></li>
-<li><p>present with other columns: raise.</p></li>
-<li><p>any index csdb did not name: ignore it.</p></li>
-</ul><p>The method reads an index definition on SQLite and on PostgreSQL only.
-On any other backend it checks the name alone, so it cannot see a
-change of columns.</p><div class="section">
-<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">confirm_indexes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-nrow"></a><div class="section">
-<h3 id="dbtable-v-nrow-"><code>DBTable_v9$nrow()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-nrow-"></a></h3>
-<p>Gets the number of rows in the database table.</p><div class="section">
-<h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">nrow</span><span class="op">(</span>use_count <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>use_count</code></dt>
-<dd><p>If TRUE, then uses the count command, which is slow but accurate. If FALSE, then uses summary statistics, which is fast but inaccurate.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-DBTable_v9-info"></a><div class="section">
-<h3 id="dbtable-v-info-"><code>DBTable_v9$info()</code><a class="anchor" aria-label="anchor" href="#dbtable-v-info-"></a></h3>
-<p>Gets the information about the database table.</p><div class="section">
-<h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBTable_v9</span><span class="op">$</span><span class="fu">info</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 </div>
