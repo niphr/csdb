@@ -1,3 +1,8 @@
+# Version 2026.12.23
+
+## Internal
+* The methods of the R6 classes are back in the class bodies. The shared static checks now score each R6 method on its own, so the `$set()` calls of 2026.12.22 are not needed. No method changed.
+
 # Version 2026.12.22
 
 ## Internal

@@ -862,6 +862,61 @@ DBTable_v9 <- R6::R6Class(
     },
 
     #' @description
+    #' Class-specific print function.
+    #' @param ... Not used.
+    print = function(...) {
+      if (!self$dbconnection$is_connected()) {
+        if (requireNamespace("crayon", quietly = TRUE)) {
+          cat(
+            self$table_name_fully_specified_text,
+            crayon::bgRed(crayon::white("(disconnected)\n\n"))
+          )
+        } else {
+          cat(self$table_name_fully_specified_text, "(disconnected)\n\n")
+        }
+      } else {
+        if (requireNamespace("crayon", quietly = TRUE)) {
+          cat(
+            self$table_name_fully_specified_text,
+            crayon::bgCyan(crayon::white("(connected)\n\n"))
+          )
+        } else {
+          cat(self$table_name_fully_specified_text, "(connected)\n\n")
+        }
+      }
+      width_of_numbering <- nchar(length(self$field_types))
+      for (i in seq_along(self$field_types)) {
+        number <- formatC(i, width = width_of_numbering)
+        x_name <- names(self$field_types)[i]
+        x_type <- self$field_types[i]
+        if (x_name %in% self$keys) {
+          x_key <- if (requireNamespace("crayon", quietly = TRUE)) {
+            crayon::bgRed(crayon::white("(KEY)"))
+          } else {
+            "(KEY)"
+          }
+        } else {
+          x_key <- ""
+        }
+        cat(
+          " ",
+          number,
+          ": ",
+          x_name,
+          " (",
+          x_type,
+          ") ",
+          x_key,
+          "\n",
+          sep = ""
+        )
+      }
+      cat("\n")
+
+      return(invisible(self))
+    },
+
+    #' @description
     #' Connect to the database.
     connect = function() {
       self$dbconnection$connect()
@@ -885,6 +940,166 @@ DBTable_v9 <- R6::R6Class(
         self$dbconnection$autoconnection,
         self$table_name_short_for_mssql_fully_specified_for_postgres
       ))
+    },
+
+    #' @description
+    #' Create the database table. When the table exists and its fields differ
+    #' from \code{field_types}, this drops the table with all its rows and
+    #' creates it again.
+    #'
+    #' The fields differ when the names or their order differ, as
+    #' \code{check_fields_match()} compares them. Do not call this on a table
+    #' whose rows you need, unless \code{field_types} matches the table.
+    #'
+    #' You rarely call this yourself. \code{connect()}, \code{tbl()} and 12
+    #' other public methods call it once per object, through the private
+    #' method \code{lazy_creation_of_table()}. 14 of the 22 public methods
+    #' therefore can drop the table.
+    #'
+    #' When the table exists and its fields match, this creates each declared
+    #' index that is missing. See the section "Indexes on a table that
+    #' exists".
+    #'
+    #' On PostgreSQL, a field type DOUBLE creates a \code{double precision}
+    #' column. A \code{real} column declared DOUBLE in a table that exists
+    #' counts as matching. It becomes \code{double precision} with one
+    #' \code{ALTER TABLE}, and the table keeps its rows. See the section
+    #' "PostgreSQL double precision" of \code{\link{DBConnection_v9}}.
+    create_table = function() {
+      # self$connect calls self$create_table.
+      # cannot have infinite loop
+      create_tab <- TRUE
+      if (self$table_exists()) {
+        if (!private$check_fields_match()) {
+          message(glue::glue(
+            "Dropping table {self$table_name} because fields dont match"
+          ))
+          self$remove_table()
+        } else {
+          create_tab <- FALSE
+          # widen_declared_doubles() is in util_database_table.R. A real
+          # column declared DOUBLE counts as matching, so the table is never
+          # dropped for it. It becomes double precision in place.
+          widen_declared_doubles(
+            connection = self$dbconnection$autoconnection,
+            table = self$table_name_short_for_mssql_fully_specified_for_postgres,
+            field_types = self$field_types,
+            role_create_table = self$dbconnection$config$role_create_table,
+            table_name = self$table_name
+          )
+          # Until 2026.10.6 this branch did no index work, so a table that
+          # existed never got its declared indexes. A failure here is a
+          # warning. See ensure_declared_indexes() in util_database_index.R.
+          # The flag holds this to one run per object, whatever called
+          # create_table().
+          if (!private$declared_indexes_ensured) {
+            ensure_declared_indexes(
+              connection = self$dbconnection$autoconnection,
+              table = self$table_name_short_for_mssql_fully_specified_for_postgres,
+              indexes = self$indexes,
+              table_name = self$table_name
+            )
+            private$declared_indexes_ensured <- TRUE
+          }
+        }
+      }
+      if (create_tab) {
+        message(glue::glue("Creating table {self$table_name}"))
+        create_table(
+          connection = self$dbconnection$autoconnection,
+          table = self$table_name_fully_specified,
+          fields = self$field_types,
+          keys = self$keys,
+          role_create_table = self$dbconnection$config$role_create_table
+        )
+        private$add_constraint()
+        retval <- self$add_indexes()
+        # The new table got its indexes from add_indexes(), so there is
+        # nothing left to ensure. A raise above leaves the flag FALSE.
+        private$declared_indexes_ensured <- TRUE
+        return(retval)
+      }
+    },
+
+    #' @description
+    #' Drop the database table.
+    remove_table = function() {
+      private$declared_indexes_ensured <- FALSE
+      if (self$table_exists()) {
+        message(glue::glue("Dropping table {self$table_name}"))
+        return(DBI::dbRemoveTable(
+          self$dbconnection$autoconnection,
+          self$table_name_short_for_mssql_fully_specified_for_postgres
+        ))
+      }
+    },
+
+    #' @description
+    #' Inserts data into the database table.
+    #' @details
+    #' For SQL Server and MySQL, the method writes \code{newdata} to a new load file in \code{tempdir()} for each call.
+    #' csdb deletes that file when the load returns, also after a failed load.
+    #' A write that fails partway leaves the file in \code{tempdir()}. PostgreSQL and SQLite write no file.
+    #' Called without \code{file}, the internal load methods default to a new file from \code{tempfile()}.
+    #' They delete that default file in every case, also after a write that fails partway.
+    #' @param newdata The data to insert.
+    #' @param confirm_insert_via_nrow If TRUE, a PostgreSQL or SQL Server load that stops on a duplicate key is upserted once instead. Otherwise the method counts the rows after the insert, and upserts when the table holds fewer rows than \code{newdata}. It stops when the table still holds fewer rows than \code{newdata} after the upsert.
+    #' @param load_timeout The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.
+    #' @param verbose Boolean.
+    insert_data = function(
+      newdata,
+      confirm_insert_via_nrow = FALSE,
+      verbose = TRUE,
+      load_timeout = 3600
+    ) {
+      # insert_prepare(), insert_load_file() and insert_confirm() are in
+      # util_database_load_many.R. insert_data_many() runs the same steps.
+      if (!insert_prepare(self, private, newdata)) {
+        return()
+      }
+
+      #newdata <- private$make_censored_data(newdata)
+
+      # this will make the insert go faster, because
+      # the data will be sorted
+      # setkeyv(newdata, self$keys)
+      infile <- insert_load_file(private, newdata)
+      load <- function() {
+        # load_connection() is in util_database_load_json.R.
+        load_data_infile(
+          connection = load_connection(
+            self$dbconnection,
+            self$table_name_short_for_mssql_fully_specified_for_postgres
+          ),
+          dbconfig = self$dbconnection$config,
+          table = self$table_name_short_for_mssql_fully_specified_for_postgres,
+          dt = newdata,
+          file = infile,
+          load_timeout = load_timeout
+        )
+        return(NULL)
+      }
+
+      # A duplicate key stops the PostgreSQL and the SQL Server load with an
+      # error of class csdb_load_duplicate_key. confirm_insert_via_nrow turns
+      # it into one upsert of the same rows. Before 2026.10.3 the failed load
+      # returned without an error, and only the row count below could start
+      # that upsert.
+      duplicate <- if (confirm_insert_via_nrow) {
+        tryCatch(load(), csdb_load_duplicate_key = function(e) e)
+      } else {
+        load()
+      }
+
+      if (confirm_insert_via_nrow) {
+        return(insert_confirm(
+          self,
+          newdata,
+          duplicate = duplicate,
+          verbose = verbose,
+          load_timeout = load_timeout
+        ))
+      }
     },
 
     #' @description
@@ -924,6 +1139,64 @@ DBTable_v9 <- R6::R6Class(
     },
 
     #' @description
+    #' Upserts data into the database table.
+    #' @details
+    #' The load file follows the same rules as in \code{insert_data()}: a new file in \code{tempdir()} for each call, deleted when the load returns.
+    #' @param newdata The data to insert.
+    #' @param drop_indexes A vector of the indexes to drop before the upsert (can increase performance).
+    #' @param load_timeout The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.
+    #' @param verbose Boolean.
+    upsert_data = function(
+      newdata,
+      drop_indexes = names(self$indexes),
+      verbose = TRUE,
+      load_timeout = 3600
+    ) {
+      private$lazy_creation_of_table()
+      if (is.null(newdata)) {
+        return()
+      }
+      if (nrow(newdata) == 0) {
+        return()
+      }
+
+      # newdata <- private$make_censored_data(newdata)
+
+      validated <- self$validator_field_contents(newdata)
+      if (!validated) {
+        stop(glue::glue(
+          "upsert_load_data_infile not validated in {self$table_name}. {attr(validated,'var')}"
+        ))
+      }
+
+      # this will make the insert go faster, because
+      # the data will be sorted
+
+      infile <- random_file(
+        private$load_folder_fn(),
+        extra_insert = if (requireNamespace("digest", quietly = TRUE)) {
+          digest::digest(newdata[1, ])
+        } else {
+          ""
+        }
+      )
+      return(upsert_load_data_infile(
+        connection = load_connection(
+          self$dbconnection,
+          self$table_name_short_for_mssql_fully_specified_for_postgres
+        ),
+        dbconfig = self$dbconnection$config,
+        table = self$table_name_short_for_mssql_fully_specified_for_postgres,
+        dt = newdata[, names(self$field_types), with = FALSE],
+        file = infile,
+        fields = names(self$field_types),
+        keys = self$keys,
+        drop_indexes = drop_indexes,
+        load_timeout = load_timeout
+      ))
+    },
+
+    #' @description
     #' Drops all rows in the database table.
     drop_all_rows = function() {
       private$lazy_creation_of_table()
@@ -931,6 +1204,48 @@ DBTable_v9 <- R6::R6Class(
         connection = self$dbconnection$autoconnection,
         self$table_name_fully_specified_text
       ))
+    },
+
+    #' @description
+    #' Replaces every row of the database table with \code{newdata}, in one
+    #' transaction. When a statement fails, the table keeps its old rows.
+    #'
+    #' The rows go through \code{DBI::dbAppendTable()}, not through bcp or
+    #' the JSON load. Use this method for small tables.
+    #'
+    #' The method stops before any statement unless \code{newdata} has each
+    #' name in \code{names(field_types)} once, and no other column.
+    #'
+    #' A change of \code{field_types} still drops and creates the table again
+    #' first, through \code{create_table()}. The first call after a schema
+    #' change can therefore start from an empty table.
+    #' @param newdata The data that replaces the rows.
+    replace_all_rows = function(newdata) {
+      private$lazy_creation_of_table()
+      if (
+        anyDuplicated(names(newdata)) > 0 ||
+          !setequal(names(newdata), names(self$field_types))
+      ) {
+        stop(glue::glue(
+          "replace_all_rows: the columns of newdata ",
+          "({paste0(names(newdata), collapse = ', ')}) differ from the fields ",
+          "of {self$table_name} ",
+          "({paste0(names(self$field_types), collapse = ', ')})"
+        ))
+      }
+      con <- self$dbconnection$autoconnection
+      DBI::dbWithTransaction(con, {
+        DBI::dbExecute(
+          con,
+          paste0("DELETE FROM ", self$table_name_fully_specified_text)
+        )
+        DBI::dbAppendTable(
+          con,
+          self$table_name_short_for_mssql_fully_specified_for_postgres,
+          newdata
+        )
+      })
+      return(invisible(NULL))
     },
 
     #' @description
@@ -963,6 +1278,73 @@ DBTable_v9 <- R6::R6Class(
     },
 
     #' @description
+    #' Drops all rows in the database table and then upserts data.
+    #' @param newdata The data to insert.
+    #' @param drop_indexes A vector of the indexes to drop before the upsert (can increase performance).
+    #' @param load_timeout The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.
+    #' @param verbose Boolean.
+    drop_all_rows_and_then_upsert_data = function(
+      newdata,
+      drop_indexes = names(self$indexes),
+      verbose = TRUE,
+      load_timeout = 3600
+    ) {
+      # The row count comes from the guard, which read it before the drop.
+      # Never call nrow() here: a broken dim() method would then raise with
+      # the table already empty.
+      newdata_n <- private$check_newdata_before_drop_all_rows(
+        newdata = newdata,
+        method = "drop_all_rows_and_then_upsert_data"
+      )
+      private$lazy_creation_of_table()
+      self$drop_all_rows()
+      # A zero-row data.frame that passes the validator empties the table, and
+      # raises nothing. cs9::DBPartitionedTableExtended_v9 clears every
+      # partition this way.
+      if (newdata_n == 0) {
+        return(invisible(NULL))
+      }
+      return(self$upsert_data(
+        newdata = newdata,
+        drop_indexes = drop_indexes,
+        verbose = verbose,
+        load_timeout = load_timeout
+      ))
+    },
+
+    #' @description
+    #' Drops all rows in the database table and then inserts data.
+    #' @param newdata The data to insert.
+    #' @param confirm_insert_via_nrow If TRUE, a PostgreSQL or SQL Server load that stops on a duplicate key is upserted once instead. Otherwise the method counts the rows after the insert, and upserts when the table holds fewer rows than \code{newdata}. It stops when the table still holds fewer rows than \code{newdata} after the upsert.
+    #' @param load_timeout The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.
+    #' @param verbose Boolean.
+    drop_all_rows_and_then_insert_data = function(
+      newdata,
+      confirm_insert_via_nrow = FALSE,
+      verbose = TRUE,
+      load_timeout = 3600
+    ) {
+      newdata_n <- private$check_newdata_before_drop_all_rows(
+        newdata = newdata,
+        method = "drop_all_rows_and_then_insert_data"
+      )
+      private$lazy_creation_of_table()
+      self$drop_all_rows()
+      # See drop_all_rows_and_then_upsert_data() above for why the zero-row
+      # branch returns rather than raises. The same comment says why the count
+      # comes from the guard rather than from a second nrow() call.
+      if (newdata_n == 0) {
+        return(invisible(NULL))
+      }
+      return(self$insert_data(
+        newdata = newdata,
+        confirm_insert_via_nrow = confirm_insert_via_nrow,
+        verbose = verbose,
+        load_timeout = load_timeout
+      ))
+    },
+
+    #' @description
     #' Provides access to the database table via dplyr::tbl.
     #' The lazy table carries \code{self$keys} as the attribute \code{csdb_pk}.
     #' \code{\link{collect_and_sort_by_pk}} reads it to sort the collected rows.
@@ -986,6 +1368,102 @@ DBTable_v9 <- R6::R6Class(
         paste0(., collapse = ",\n  ")
       x <- paste0("dplyr::select(\n  ", x, "\n) |>")
       return(cat(x))
+    },
+
+    #' @description
+    #' Adds indexes to the database table from `self$indexes`. Creates each
+    #' index in `self$indexes` exactly once, even when the table does not
+    #' exist yet and this call is what creates it.
+    #'
+    #' The names in `self$indexes` are logical names. Each index reaches the
+    #' database under a physical name. That name carries the table identity.
+    #' Two tables in one schema that declare the same logical name therefore
+    #' ask for different index names.
+    #'
+    #' After each create, the method reads the catalogue. It raises when the
+    #' index is absent from this table, and when the index covers columns
+    #' other than the declared ones.
+    #'
+    #' That check is defined for SQLite and for PostgreSQL, and for no other
+    #' backend. On any other backend the method creates each index and does
+    #' NOT verify it.
+    add_indexes = function() {
+      # The guard is load-bearing, not defensive. lazy_creation_of_table()
+      # below calls create_table(), and create_table() ends by calling this
+      # same method. On a table that does not exist yet the inner call added
+      # every index, then the outer call resumed and added every index again.
+      # Two declared indexes produced four attempts.
+      #
+      # `CREATE INDEX IF NOT EXISTS` made the second round a silent no-op on
+      # PostgreSQL and on SQLite. On the default backend the try() inside
+      # add_index() swallowed the duplicate-name error. That try() is gone
+      # from 2026.8.16, so the second round is now a real failure.
+      #
+      # The guard lets the OUTER call do the work. The inner call returns at
+      # once, and the outer call adds the indexes after create_table() has
+      # returned, so the table is present.
+      if (private$adding_indexes) {
+        return(invisible(NULL))
+      }
+      private$adding_indexes <- TRUE
+      # on.exit, not a plain assignment at the end. add_index() can now raise,
+      # and a flag left TRUE would make every later call a silent no-op.
+      on.exit(private$adding_indexes <- FALSE, add = TRUE)
+
+      private$lazy_creation_of_table()
+      for (i in names(self$indexes)) {
+        private$add_declared_index(i)
+      }
+      return(invisible(NULL))
+    },
+
+    #' @description
+    #' Drops all indexes from the database table.
+    #'
+    #' The method drops the physical name that `add_indexes()` created, for
+    #' every logical name in `self$indexes`. An index that a legacy release
+    #' created under the logical name is not dropped here.
+    drop_indexes = function() {
+      private$lazy_creation_of_table()
+      for (i in names(self$indexes)) {
+        message(glue::glue("Dropping index {i}"))
+        # The DBI::Id field, not the _text field beside it. drop_index() reads
+        # the schema out of this argument, and the text form cannot carry the
+        # boundary between the schema and the table name. See
+        # index_table_identity() in util_database.R.
+        drop_index(
+          connection = self$dbconnection$autoconnection,
+          table = self$table_name_short_for_mssql_fully_specified_for_postgres,
+          index = private$physical_index_name(i)
+        )
+      }
+      return(invisible(NULL))
+    },
+
+    #' @description
+    #' Confirms that the database holds every index declared in
+    #' `self$indexes`, on this table, with the declared columns in the
+    #' declared order.
+    #'
+    #' The method never drops an index to reconcile. It takes one of four
+    #' actions per declared index:
+    #'
+    #' \itemize{
+    #'   \item present with the declared columns: nothing.
+    #'   \item absent: add it.
+    #'   \item present with other columns: raise.
+    #'   \item any index csdb did not name: ignore it.
+    #' }
+    #'
+    #' The method reads an index definition on SQLite and on PostgreSQL only.
+    #' On any other backend it checks the name alone, so it cannot see a
+    #' change of columns.
+    confirm_indexes = function() {
+      private$lazy_creation_of_table()
+      for (i in names(self$indexes)) {
+        private$confirm_declared_index(i)
+      }
+      return(invisible(NULL))
     },
 
     #' @description
@@ -1082,6 +1560,187 @@ DBTable_v9 <- R6::R6Class(
       return(identical(tolower(columns), tolower(unname(self$indexes[[i]]))))
     },
 
+    # Create one declared index, then read the catalogue back.
+    #
+    # `CREATE INDEX IF NOT EXISTS` returning without an error says nothing
+    # about which table now holds the name. It says nothing about the columns
+    # either. Read the catalogue instead.
+    add_declared_index = function(i) {
+      physical <- private$physical_index_name(i)
+      message(glue::glue("Adding index {i}"))
+
+      # The DBI::Id field, and not the _text field beside it. Every add_index
+      # method quotes this argument itself from 2026.8.16, and quoting needs
+      # the boundary between the schema and the table name. Pre-quoted text
+      # would be quoted a second time.
+      add_index(
+        connection = self$dbconnection$autoconnection,
+        table = self$table_name_short_for_mssql_fully_specified_for_postgres,
+        index = physical,
+        keys = self$indexes[[i]]
+      )
+
+      columns <- private$read_index_columns(physical)
+      if (is.null(columns)) {
+        # Column verification is defined for SQLite and for PostgreSQL, and
+        # for no other backend. NULL says this backend has no catalogue
+        # reader, so nothing was measured. The index is created and is NOT
+        # verified. Raising here instead would break every create on SQL
+        # Server and on MySQL, which no test in this package covers.
+        return(invisible(NULL))
+      }
+      if (length(columns) == 0L) {
+        stop(glue::glue(
+          "Index {i} is not on table {self$table_name} after creating it. ",
+          "Its name there is {physical}. The statement raised nothing and ",
+          "the catalogue holds no such index on this table."
+        ))
+      }
+      if (!private$index_columns_match(columns, i)) {
+        stop(glue::glue(
+          "Index {i} on table {self$table_name} covers ",
+          "{paste0(columns, collapse = ', ')}. ",
+          "The code declares {paste0(self$indexes[[i]], collapse = ', ')}. ",
+          "Its name there is {physical}."
+        ))
+      }
+      return(invisible(NULL))
+    },
+
+    # Reconcile one declared index without dropping anything.
+    confirm_declared_index = function(i) {
+      physical <- private$physical_index_name(i)
+      columns <- private$read_index_columns(physical)
+
+      if (is.null(columns)) {
+        # This backend has no catalogue reader, so fall back to existence by
+        # name. Every backend answers that, and no backend answers the
+        # columns unless it is SQLite or PostgreSQL.
+        present <- physical %in%
+          get_indexes(
+            connection = self$dbconnection$autoconnection,
+            table = self$table_name_short_for_mssql_fully_specified_for_postgres_text
+          )
+        if (!present) {
+          private$add_declared_index(i)
+        }
+        return(invisible(NULL))
+      }
+
+      if (length(columns) == 0L) {
+        private$add_declared_index(i)
+        return(invisible(NULL))
+      }
+
+      if (!private$index_columns_match(columns, i)) {
+        stop(glue::glue(
+          "Index {i} on table {self$table_name} covers ",
+          "{paste0(columns, collapse = ', ')}. ",
+          "The code declares {paste0(self$indexes[[i]], collapse = ', ')}. ",
+          "Its name there is {physical}. ",
+          "Drop that index and call add_indexes(), or change the ",
+          "declaration to match. confirm_indexes() does not drop an index."
+        ))
+      }
+      return(invisible(NULL))
+    },
+
+    # The two drop_all_rows_and_then_* methods empty the table before they
+    # write. This method rejects four kinds of newdata before the first row is
+    # dropped. They are a NULL, an object that is not a data.frame, a row
+    # count that is unusable or unstable, and data that the validator refuses.
+    #
+    # That list is the whole claim. It is not "the table is unchanged unless
+    # the write completes". upsert_data() and insert_data() read newdata again
+    # after the drop, so a dim() method that answers differently on a later
+    # call still empties the table and then raises. Closing that needs a copy
+    # of newdata or a transaction, and this release has neither. See NEWS.md.
+    #
+    # This check cannot live inside upsert_data() or insert_data(). Both of
+    # those return early on a NULL and on a zero-row frame. Both return before
+    # they reach the validator. A NULL is therefore not invalid data: the
+    # validator never sees it. Measured on 2026-08-15, before this release: 2
+    # rows before the call, 0 rows after it, and no error at all.
+    #
+    # The validator is self$validator_field_contents, the one that
+    # upsert_data() and insert_data() already call. There is no second
+    # validation rule here.
+    #
+    # The method returns the row count. The caller MUST use that returned
+    # value and MUST NOT call nrow() again after the drop. See
+    # row_count_before_drop() for what happens when it does.
+    check_newdata_before_drop_all_rows = function(newdata, method) {
+      if (!is.data.frame(newdata)) {
+        if (is.null(newdata)) {
+          stop(glue::glue(
+            "newdata is NULL. {method}() on table {self$table_name} would ",
+            "empty the table and write nothing back. Pass a zero-row ",
+            "data.frame to empty the table on purpose."
+          ))
+        }
+        stop(glue::glue(
+          "newdata is not a data.frame. {method}() on table ",
+          "{self$table_name} received an object of class ",
+          "{paste0(class(newdata), collapse = ', ')}."
+        ))
+      }
+
+      n <- private$row_count_before_drop(newdata, method)
+
+      validated <- self$validator_field_contents(newdata)
+      if (!isTRUE(validated)) {
+        var <- attr(validated, "var")
+        if (is.null(var)) {
+          # glue() on a NULL returns character(0), and stop() would then carry
+          # no message at all.
+          var <- "not named by the validator"
+        }
+        stop(glue::glue(
+          "newdata failed validator_field_contents. {method}() on table ",
+          "{self$table_name} rejected it before dropping any row. ",
+          "Field: {var}."
+        ))
+      }
+
+      return(n)
+    },
+
+    # The row count of newdata. It raises when the count is unusable or
+    # unstable. check_newdata_before_drop_all_rows() calls it.
+    row_count_before_drop = function(newdata, method) {
+      # nrow() runs here, before the drop, and the caller reuses this value.
+      # nrow() reads dim(), and a data.frame subclass can carry a dim() method
+      # that returns NA, NULL, Inf, or a different answer on each call.
+      # is.data.frame() is TRUE on such an object, and a permissive validator
+      # accepts it. Reading the count after the drop then raises on
+      # `if (n == 0)`, with the table already empty.
+      #
+      # The two reads detect a count that changes between them. They do NOT
+      # prove that a later read agrees.
+      #
+      # The check adds two dim() calls, and it does not copy newdata. Their
+      # cost depends on the dispatched methods. dim() is a generic. An
+      # arbitrary method can allocate, and it can be slow.
+      n <- nrow(newdata)
+      n_again <- nrow(newdata)
+      if (!is_row_count(n)) {
+        stop(glue::glue(
+          "newdata has no usable row count. {method}() on table ",
+          "{self$table_name} read nrow(newdata) as {row_count_text(n)}. A row count ",
+          "MUST be one finite number, and MUST NOT be negative. Nothing was ",
+          "dropped."
+        ))
+      }
+      if (!isTRUE(n == n_again)) {
+        stop(glue::glue(
+          "newdata has an unstable row count. {method}() on table ",
+          "{self$table_name} read nrow(newdata) as {row_count_text(n)}, and then as ",
+          "{row_count_text(n_again)}. Nothing was dropped."
+        ))
+      }
+      return(n)
+    },
+
     lazy_creation_of_table = function() {
       if (!private$lazy_created_table) {
         self$create_table()
@@ -1125,538 +1784,15 @@ DBTable_v9 <- R6::R6Class(
       ))
     },
 
+    make_censored_data = function(newdata) {
+      d <- copy(newdata)
+      for (i in seq_along(self$censors)) {
+        self$censors[[i]](d)
+      }
+      return(d)
+    },
     finalize = function() {
       # self$db_disconnect()
     }
   )
-)
-
-DBTable_v9$set(
-  "private",
-  "make_censored_data",
-  function(newdata) {
-    d <- copy(newdata)
-    for (i in seq_along(self$censors)) {
-      self$censors[[i]](d)
-    }
-    return(d)
-  }
-)
-
-#' @description
-#' Class-specific print function.
-#' @param ... Not used.
-DBTable_v9$set(
-  "public",
-  "print",
-  function(...) {
-    if (!self$dbconnection$is_connected()) {
-      if (requireNamespace("crayon", quietly = TRUE)) {
-        cat(
-          self$table_name_fully_specified_text,
-          crayon::bgRed(crayon::white("(disconnected)\n\n"))
-        )
-      } else {
-        cat(self$table_name_fully_specified_text, "(disconnected)\n\n")
-      }
-    } else {
-      if (requireNamespace("crayon", quietly = TRUE)) {
-        cat(
-          self$table_name_fully_specified_text,
-          crayon::bgCyan(crayon::white("(connected)\n\n"))
-        )
-      } else {
-        cat(self$table_name_fully_specified_text, "(connected)\n\n")
-      }
-    }
-    width_of_numbering <- nchar(length(self$field_types))
-    for (i in seq_along(self$field_types)) {
-      number <- formatC(i, width = width_of_numbering)
-      x_name <- names(self$field_types)[i]
-      x_type <- self$field_types[i]
-      if (x_name %in% self$keys) {
-        x_key <- if (requireNamespace("crayon", quietly = TRUE)) {
-          crayon::bgRed(crayon::white("(KEY)"))
-        } else {
-          "(KEY)"
-        }
-      } else {
-        x_key <- ""
-      }
-      cat(
-        " ",
-        number,
-        ": ",
-        x_name,
-        " (",
-        x_type,
-        ") ",
-        x_key,
-        "\n",
-        sep = ""
-      )
-    }
-    cat("\n")
-
-    return(invisible(self))
-  }
-)
-
-#' @description
-#' Create the database table. When the table exists and its fields differ
-#' from \code{field_types}, this drops the table with all its rows and
-#' creates it again.
-#'
-#' The fields differ when the names or their order differ, as
-#' \code{check_fields_match()} compares them. Do not call this on a table
-#' whose rows you need, unless \code{field_types} matches the table.
-#'
-#' You rarely call this yourself. \code{connect()}, \code{tbl()} and 12
-#' other public methods call it once per object, through the private
-#' method \code{lazy_creation_of_table()}. 14 of the 22 public methods
-#' therefore can drop the table.
-#'
-#' When the table exists and its fields match, this creates each declared
-#' index that is missing. See the section "Indexes on a table that
-#' exists".
-#'
-#' On PostgreSQL, a field type DOUBLE creates a \code{double precision}
-#' column. A \code{real} column declared DOUBLE in a table that exists
-#' counts as matching. It becomes \code{double precision} with one
-#' \code{ALTER TABLE}, and the table keeps its rows. See the section
-#' "PostgreSQL double precision" of \code{\link{DBConnection_v9}}.
-DBTable_v9$set(
-  "public",
-  "create_table",
-  function() {
-    # self$connect calls self$create_table.
-    # cannot have infinite loop
-    create_tab <- TRUE
-    if (self$table_exists()) {
-      if (!private$check_fields_match()) {
-        message(glue::glue(
-          "Dropping table {self$table_name} because fields dont match"
-        ))
-        self$remove_table()
-      } else {
-        create_tab <- FALSE
-        # widen_declared_doubles() is in util_database_table.R. A real
-        # column declared DOUBLE counts as matching, so the table is never
-        # dropped for it. It becomes double precision in place.
-        widen_declared_doubles(
-          connection = self$dbconnection$autoconnection,
-          table = self$table_name_short_for_mssql_fully_specified_for_postgres,
-          field_types = self$field_types,
-          role_create_table = self$dbconnection$config$role_create_table,
-          table_name = self$table_name
-        )
-        # Until 2026.10.6 this branch did no index work, so a table that
-        # existed never got its declared indexes. A failure here is a
-        # warning. See ensure_declared_indexes() in util_database_index.R.
-        # The flag holds this to one run per object, whatever called
-        # create_table().
-        if (!private$declared_indexes_ensured) {
-          ensure_declared_indexes(
-            connection = self$dbconnection$autoconnection,
-            table = self$table_name_short_for_mssql_fully_specified_for_postgres,
-            indexes = self$indexes,
-            table_name = self$table_name
-          )
-          private$declared_indexes_ensured <- TRUE
-        }
-      }
-    }
-    if (create_tab) {
-      message(glue::glue("Creating table {self$table_name}"))
-      create_table(
-        connection = self$dbconnection$autoconnection,
-        table = self$table_name_fully_specified,
-        fields = self$field_types,
-        keys = self$keys,
-        role_create_table = self$dbconnection$config$role_create_table
-      )
-      private$add_constraint()
-      retval <- self$add_indexes()
-      # The new table got its indexes from add_indexes(), so there is
-      # nothing left to ensure. A raise above leaves the flag FALSE.
-      private$declared_indexes_ensured <- TRUE
-      return(retval)
-    }
-  }
-)
-
-#' @description
-#' Drop the database table.
-DBTable_v9$set(
-  "public",
-  "remove_table",
-  function() {
-    private$declared_indexes_ensured <- FALSE
-    if (self$table_exists()) {
-      message(glue::glue("Dropping table {self$table_name}"))
-      return(DBI::dbRemoveTable(
-        self$dbconnection$autoconnection,
-        self$table_name_short_for_mssql_fully_specified_for_postgres
-      ))
-    }
-  }
-)
-
-#' @description
-#' Inserts data into the database table.
-#' @details
-#' For SQL Server and MySQL, the method writes \code{newdata} to a new load file in \code{tempdir()} for each call.
-#' csdb deletes that file when the load returns, also after a failed load.
-#' A write that fails partway leaves the file in \code{tempdir()}. PostgreSQL and SQLite write no file.
-#' Called without \code{file}, the internal load methods default to a new file from \code{tempfile()}.
-#' They delete that default file in every case, also after a write that fails partway.
-#' @param newdata The data to insert.
-#' @param confirm_insert_via_nrow If TRUE, a PostgreSQL or SQL Server load that stops on a duplicate key is upserted once instead. Otherwise the method counts the rows after the insert, and upserts when the table holds fewer rows than \code{newdata}. It stops when the table still holds fewer rows than \code{newdata} after the upsert.
-#' @param load_timeout The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.
-#' @param verbose Boolean.
-DBTable_v9$set(
-  "public",
-  "insert_data",
-  function(
-    newdata,
-    confirm_insert_via_nrow = FALSE,
-    verbose = TRUE,
-    load_timeout = 3600
-  ) {
-    # insert_prepare(), insert_load_file() and insert_confirm() are in
-    # util_database_load_many.R. insert_data_many() runs the same steps.
-    if (!insert_prepare(self, private, newdata)) {
-      return()
-    }
-
-    #newdata <- private$make_censored_data(newdata)
-
-    # this will make the insert go faster, because
-    # the data will be sorted
-    # setkeyv(newdata, self$keys)
-    infile <- insert_load_file(private, newdata)
-    load <- function() {
-      # load_connection() is in util_database_load_json.R.
-      load_data_infile(
-        connection = load_connection(
-          self$dbconnection,
-          self$table_name_short_for_mssql_fully_specified_for_postgres
-        ),
-        dbconfig = self$dbconnection$config,
-        table = self$table_name_short_for_mssql_fully_specified_for_postgres,
-        dt = newdata,
-        file = infile,
-        load_timeout = load_timeout
-      )
-      return(NULL)
-    }
-
-    # A duplicate key stops the PostgreSQL and the SQL Server load with an
-    # error of class csdb_load_duplicate_key. confirm_insert_via_nrow turns
-    # it into one upsert of the same rows. Before 2026.10.3 the failed load
-    # returned without an error, and only the row count below could start
-    # that upsert.
-    duplicate <- if (confirm_insert_via_nrow) {
-      tryCatch(load(), csdb_load_duplicate_key = function(e) e)
-    } else {
-      load()
-    }
-
-    if (confirm_insert_via_nrow) {
-      return(insert_confirm(
-        self,
-        newdata,
-        duplicate = duplicate,
-        verbose = verbose,
-        load_timeout = load_timeout
-      ))
-    }
-  }
-)
-
-#' @description
-#' Upserts data into the database table.
-#' @details
-#' The load file follows the same rules as in \code{insert_data()}: a new file in \code{tempdir()} for each call, deleted when the load returns.
-#' @param newdata The data to insert.
-#' @param drop_indexes A vector of the indexes to drop before the upsert (can increase performance).
-#' @param load_timeout The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.
-#' @param verbose Boolean.
-DBTable_v9$set(
-  "public",
-  "upsert_data",
-  function(
-    newdata,
-    drop_indexes = names(self$indexes),
-    verbose = TRUE,
-    load_timeout = 3600
-  ) {
-    private$lazy_creation_of_table()
-    if (is.null(newdata)) {
-      return()
-    }
-    if (nrow(newdata) == 0) {
-      return()
-    }
-
-    # newdata <- private$make_censored_data(newdata)
-
-    validated <- self$validator_field_contents(newdata)
-    if (!validated) {
-      stop(glue::glue(
-        "upsert_load_data_infile not validated in {self$table_name}. {attr(validated,'var')}"
-      ))
-    }
-
-    # this will make the insert go faster, because
-    # the data will be sorted
-
-    infile <- random_file(
-      private$load_folder_fn(),
-      extra_insert = if (requireNamespace("digest", quietly = TRUE)) {
-        digest::digest(newdata[1, ])
-      } else {
-        ""
-      }
-    )
-    return(upsert_load_data_infile(
-      connection = load_connection(
-        self$dbconnection,
-        self$table_name_short_for_mssql_fully_specified_for_postgres
-      ),
-      dbconfig = self$dbconnection$config,
-      table = self$table_name_short_for_mssql_fully_specified_for_postgres,
-      dt = newdata[, names(self$field_types), with = FALSE],
-      file = infile,
-      fields = names(self$field_types),
-      keys = self$keys,
-      drop_indexes = drop_indexes,
-      load_timeout = load_timeout
-    ))
-  }
-)
-
-#' @description
-#' Replaces every row of the database table with \code{newdata}, in one
-#' transaction. When a statement fails, the table keeps its old rows.
-#'
-#' The rows go through \code{DBI::dbAppendTable()}, not through bcp or
-#' the JSON load. Use this method for small tables.
-#'
-#' The method stops before any statement unless \code{newdata} has each
-#' name in \code{names(field_types)} once, and no other column.
-#'
-#' A change of \code{field_types} still drops and creates the table again
-#' first, through \code{create_table()}. The first call after a schema
-#' change can therefore start from an empty table.
-#' @param newdata The data that replaces the rows.
-DBTable_v9$set(
-  "public",
-  "replace_all_rows",
-  function(newdata) {
-    private$lazy_creation_of_table()
-    if (
-      anyDuplicated(names(newdata)) > 0 ||
-        !setequal(names(newdata), names(self$field_types))
-    ) {
-      stop(glue::glue(
-        "replace_all_rows: the columns of newdata ",
-        "({paste0(names(newdata), collapse = ', ')}) differ from the fields ",
-        "of {self$table_name} ",
-        "({paste0(names(self$field_types), collapse = ', ')})"
-      ))
-    }
-    con <- self$dbconnection$autoconnection
-    DBI::dbWithTransaction(con, {
-      DBI::dbExecute(
-        con,
-        paste0("DELETE FROM ", self$table_name_fully_specified_text)
-      )
-      DBI::dbAppendTable(
-        con,
-        self$table_name_short_for_mssql_fully_specified_for_postgres,
-        newdata
-      )
-    })
-    return(invisible(NULL))
-  }
-)
-
-#' @description
-#' Drops all rows in the database table and then upserts data.
-#' @param newdata The data to insert.
-#' @param drop_indexes A vector of the indexes to drop before the upsert (can increase performance).
-#' @param load_timeout The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.
-#' @param verbose Boolean.
-DBTable_v9$set(
-  "public",
-  "drop_all_rows_and_then_upsert_data",
-  function(
-    newdata,
-    drop_indexes = names(self$indexes),
-    verbose = TRUE,
-    load_timeout = 3600
-  ) {
-    # The row count comes from the guard, which read it before the drop.
-    # Never call nrow() here: a broken dim() method would then raise with
-    # the table already empty.
-    newdata_n <- private$check_newdata_before_drop_all_rows(
-      newdata = newdata,
-      method = "drop_all_rows_and_then_upsert_data"
-    )
-    private$lazy_creation_of_table()
-    self$drop_all_rows()
-    # A zero-row data.frame that passes the validator empties the table, and
-    # raises nothing. cs9::DBPartitionedTableExtended_v9 clears every
-    # partition this way.
-    if (newdata_n == 0) {
-      return(invisible(NULL))
-    }
-    return(self$upsert_data(
-      newdata = newdata,
-      drop_indexes = drop_indexes,
-      verbose = verbose,
-      load_timeout = load_timeout
-    ))
-  }
-)
-
-#' @description
-#' Drops all rows in the database table and then inserts data.
-#' @param newdata The data to insert.
-#' @param confirm_insert_via_nrow If TRUE, a PostgreSQL or SQL Server load that stops on a duplicate key is upserted once instead. Otherwise the method counts the rows after the insert, and upserts when the table holds fewer rows than \code{newdata}. It stops when the table still holds fewer rows than \code{newdata} after the upsert.
-#' @param load_timeout The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.
-#' @param verbose Boolean.
-DBTable_v9$set(
-  "public",
-  "drop_all_rows_and_then_insert_data",
-  function(
-    newdata,
-    confirm_insert_via_nrow = FALSE,
-    verbose = TRUE,
-    load_timeout = 3600
-  ) {
-    newdata_n <- private$check_newdata_before_drop_all_rows(
-      newdata = newdata,
-      method = "drop_all_rows_and_then_insert_data"
-    )
-    private$lazy_creation_of_table()
-    self$drop_all_rows()
-    # See drop_all_rows_and_then_upsert_data() above for why the zero-row
-    # branch returns rather than raises. The same comment says why the count
-    # comes from the guard rather than from a second nrow() call.
-    if (newdata_n == 0) {
-      return(invisible(NULL))
-    }
-    return(self$insert_data(
-      newdata = newdata,
-      confirm_insert_via_nrow = confirm_insert_via_nrow,
-      verbose = verbose,
-      load_timeout = load_timeout
-    ))
-  }
-)
-
-# The two drop_all_rows_and_then_* methods empty the table before they
-# write. This method rejects four kinds of newdata before the first row is
-# dropped. They are a NULL, an object that is not a data.frame, a row
-# count that is unusable or unstable, and data that the validator refuses.
-#
-# That list is the whole claim. It is not "the table is unchanged unless
-# the write completes". upsert_data() and insert_data() read newdata again
-# after the drop, so a dim() method that answers differently on a later
-# call still empties the table and then raises. Closing that needs a copy
-# of newdata or a transaction, and this release has neither. See NEWS.md.
-#
-# This check cannot live inside upsert_data() or insert_data(). Both of
-# those return early on a NULL and on a zero-row frame. Both return before
-# they reach the validator. A NULL is therefore not invalid data: the
-# validator never sees it. Measured on 2026-08-15, before this release: 2
-# rows before the call, 0 rows after it, and no error at all.
-#
-# The validator is self$validator_field_contents, the one that
-# upsert_data() and insert_data() already call. There is no second
-# validation rule here.
-#
-# The method returns the row count. The caller MUST use that returned
-# value and MUST NOT call nrow() again after the drop. See
-# row_count_before_drop() for what happens when it does.
-DBTable_v9$set(
-  "private",
-  "check_newdata_before_drop_all_rows",
-  function(newdata, method) {
-    if (!is.data.frame(newdata)) {
-      if (is.null(newdata)) {
-        stop(glue::glue(
-          "newdata is NULL. {method}() on table {self$table_name} would ",
-          "empty the table and write nothing back. Pass a zero-row ",
-          "data.frame to empty the table on purpose."
-        ))
-      }
-      stop(glue::glue(
-        "newdata is not a data.frame. {method}() on table ",
-        "{self$table_name} received an object of class ",
-        "{paste0(class(newdata), collapse = ', ')}."
-      ))
-    }
-
-    n <- private$row_count_before_drop(newdata, method)
-
-    validated <- self$validator_field_contents(newdata)
-    if (!isTRUE(validated)) {
-      var <- attr(validated, "var")
-      if (is.null(var)) {
-        # glue() on a NULL returns character(0), and stop() would then carry
-        # no message at all.
-        var <- "not named by the validator"
-      }
-      stop(glue::glue(
-        "newdata failed validator_field_contents. {method}() on table ",
-        "{self$table_name} rejected it before dropping any row. ",
-        "Field: {var}."
-      ))
-    }
-
-    return(n)
-  }
-)
-
-# The row count of newdata. It raises when the count is unusable or
-# unstable. check_newdata_before_drop_all_rows() calls it.
-DBTable_v9$set(
-  "private",
-  "row_count_before_drop",
-  function(newdata, method) {
-    # nrow() runs here, before the drop, and the caller reuses this value.
-    # nrow() reads dim(), and a data.frame subclass can carry a dim() method
-    # that returns NA, NULL, Inf, or a different answer on each call.
-    # is.data.frame() is TRUE on such an object, and a permissive validator
-    # accepts it. Reading the count after the drop then raises on
-    # `if (n == 0)`, with the table already empty.
-    #
-    # The two reads detect a count that changes between them. They do NOT
-    # prove that a later read agrees.
-    #
-    # The check adds two dim() calls, and it does not copy newdata. Their
-    # cost depends on the dispatched methods. dim() is a generic. An
-    # arbitrary method can allocate, and it can be slow.
-    n <- nrow(newdata)
-    n_again <- nrow(newdata)
-    if (!is_row_count(n)) {
-      stop(glue::glue(
-        "newdata has no usable row count. {method}() on table ",
-        "{self$table_name} read nrow(newdata) as {row_count_text(n)}. A row count ",
-        "MUST be one finite number, and MUST NOT be negative. Nothing was ",
-        "dropped."
-      ))
-    }
-    if (!isTRUE(n == n_again)) {
-      stop(glue::glue(
-        "newdata has an unstable row count. {method}() on table ",
-        "{self$table_name} read nrow(newdata) as {row_count_text(n)}, and then as ",
-        "{row_count_text(n_again)}. Nothing was dropped."
-      ))
-    }
-    return(n)
-  }
 )

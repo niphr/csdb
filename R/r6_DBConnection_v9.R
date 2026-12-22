@@ -526,6 +526,125 @@ DBConnection_v9 <- R6::R6Class(
     },
 
     #' @description
+    #' Class-specific print function.
+    #' @param ... Not used.
+    print = function(...) {
+      if (!self$is_connected()) {
+        if (requireNamespace("crayon", quietly = TRUE)) {
+          cat(crayon::bgRed(crayon::white("(disconnected)\n\n")))
+        } else {
+          cat("(disconnected)\n\n")
+        }
+      } else {
+        if (requireNamespace("crayon", quietly = TRUE)) {
+          cat(crayon::bgCyan(crayon::white("(connected)\n\n")))
+        } else {
+          cat("(connected)\n\n")
+        }
+      }
+      if (identical(toupper(self$config$driver), "SQLITE")) {
+        # SQLite reads none of the server settings, so printing them would
+        # only invite someone to set them.
+        cat("Driver:             ", self$config$driver, "\n")
+        cat("File:               ", self$config$db, "\n")
+      } else {
+        cat("Driver:             ", self$config$driver, "\n")
+        cat("Server:             ", self$config$server, "\n")
+        cat("Port:               ", self$config$port, "\n")
+        cat("DB:                 ", self$config$db, "\n")
+        cat("User:               ", self$config$user, "\n")
+        cat(
+          "Password:           ",
+          paste0(rep("*", nchar(self$config$password)), collapse = ""),
+          "\n"
+        )
+        if (self$config$driver %in% c("PostgreSQL Unicode")) {
+          cat("SSL mode:           ", self$config$sslmode, "\n")
+        } else {
+          cat("Trusted connection: ", self$config$trusted_connection, "\n")
+        }
+      }
+      cat("\n")
+
+      return(invisible(self))
+    },
+
+    #' @description
+    #' Connect to the database.
+    #'
+    #' The method drops a connection that another process opened, and then
+    #' opens a connection for the current process.
+    #'
+    #' The method tries again after any error, until it has made
+    #' \code{attempts} attempts. It waits 2 s before attempt 2 and 10 s
+    #' before each later attempt, as a bcp or a JSON load does. Each failed
+    #' attempt emits a message with its number, the wait and the error.
+    #' @param attempts The number of attempts to connect.
+    connect = function(attempts = 3) {
+      private$discard_inherited_connection()
+      success <- FALSE
+      auth_hook_called <- FALSE
+
+      for (i in 1:attempts) {
+        # The wait before attempt i + 1. retry_waits is shared with the bcp
+        # and JSON loads. From attempt 4 on, the wait repeats its last value.
+        wait <- retry_waits[[min(i, length(retry_waits))]]
+        tryCatch(
+          {
+            private$connect_once()
+            success <- TRUE
+          },
+          error = function(e) {
+            return(message(
+              "Attempt ",
+              i,
+              " of ",
+              attempts,
+              " to connect failed",
+              if (i != attempts) paste0(". Retrying in ", wait, " s"),
+              ": ",
+              conditionMessage(e)
+            ))
+          }
+        )
+        if (success) {
+          break()
+        }
+
+        # If first attempt failed and we have an auth hook, call it
+        if (i == 1 && !auth_hook_called) {
+          auth_hook <- csdb_get_auth_hook()
+          if (!is.null(auth_hook)) {
+            message("Calling authentication hook...")
+            tryCatch(
+              {
+                auth_hook()
+                auth_hook_called <- TRUE
+              },
+              error = function(e) {
+                return(message("Auth hook failed: ", conditionMessage(e)))
+              }
+            )
+          }
+        }
+
+        # Give the server or the proxy time to recover. The last failed
+        # attempt needs no wait.
+        if (i != attempts) {
+          retry_wait(wait)
+        }
+      }
+      if (!success) {
+        stop(
+          "Failed to connect to database after ",
+          attempts,
+          " attempts",
+          call. = FALSE
+        )
+      }
+    },
+
+    #' @description
     #' Disconnect from the database.
     #'
     #' The method closes only a connection that this process opened. A
@@ -564,294 +683,157 @@ DBConnection_v9 <- R6::R6Class(
     # Handles that another process opened. `discard_inherited_connection()`
     # moves a handle here rather than closing it.
     pconnections_inherited = list(),
+    # Drop a connection that another process opened.
+    #
+    # A fork copies this object, so the child holds the parent's handle and
+    # both processes use one socket. PostgreSQL can then return wrong results
+    # and report no error. DBI::dbIsValid() reports TRUE on such a handle, and
+    # the dbListTables() probe in is_connected() also succeeds, so nothing else
+    # detects it.
+    #
+    # Two details are load-bearing. This method MUST NOT call
+    # DBI::dbDisconnect(): that closes the other process's socket, which is the
+    # corruption the method prevents. It MUST also keep the handle reachable,
+    # or the garbage collector runs odbc's finalizer and closes that socket
+    # anyway. Both details come from measurements against the norsyss-postgres
+    # server on 2026-08-14.
+    discard_inherited_connection = function() {
+      if (is.null(private$pconnection)) {
+        return(invisible(NULL))
+      }
+      if (identical(private$pconnection_pid, Sys.getpid())) {
+        return(invisible(NULL))
+      }
+      private$pconnections_inherited[[
+        length(private$pconnections_inherited) + 1L
+      ]] <- private$pconnection
+      private$pconnection <- NULL
+      private$pconnection_pid <- NULL
+      return(invisible(NULL))
+    },
+    connect_once = function() {
+      if (self$is_connected()) {
+        return()
+      }
+
+      # The value of the password hook, when this attempt sends one. The error
+      # handler below redacts it.
+      hook_password <- NULL
+
+      # create connection
+      tryCatch(
+        {
+          if (identical(toupper(self$config$driver), "SQLITE")) {
+            # SQLite is a file, not a server. `server`, `port`, `user`,
+            # `password`, `trusted_connection`, `sslmode` and
+            # `role_create_table` are all ignored, and `db` is the file path.
+            # This arm has to sit above the unguarded `else` below, which
+            # issues a generic odbc::odbc() call and would otherwise swallow
+            # every driver string that is not one of the two ODBC ones.
+            db_directory <- dirname(self$config$db)
+            if (!dir.exists(db_directory)) {
+              dir.create(db_directory, recursive = TRUE, showWarnings = FALSE)
+            }
+            # extended_types = TRUE is load-bearing, not a nicety: without it
+            # a DATE column reads back as the integer 18262 rather than a
+            # Date, and validator_field_contents_csfmt_rts_data_v1() rejects
+            # it.
+            private$pconnection <- DBI::dbConnect(
+              RSQLite::SQLite(),
+              dbname = self$config$db,
+              extended_types = TRUE
+            )
+            DBI::dbExecute(
+              private$pconnection,
+              paste0("PRAGMA busy_timeout = ", sqlite_busy_timeout_ms)
+            )
+          } else {
+            # odbc_connect_args() holds the five ODBC branches, and it quotes
+            # the password.
+            args <- odbc_connect_args(self$config)
+            # The password hook applies to PostgreSQL only, so its value never
+            # reaches another kind of server. Both PostgreSQL branches of
+            # odbc_connect_args() send the password as `password`.
+            if (self$config$driver %in% c("PostgreSQL Unicode")) {
+              hook_password <- password_hook_value()
+            }
+            if (!is.null(hook_password)) {
+              args[["password"]] <- odbc_quote_value(hook_password)
+            }
+            private$pconnection <- do.call(
+              DBI::dbConnect,
+              c(list(odbc::odbc()), args)
+            )
+          }
+          # Record the owning process here, and not inside each branch. Both
+          # DBI::dbConnect() calls above run in this process, so one record
+          # covers both, and it also covers a branch added later.
+          # A failed connection never reaches this line, because the error
+          # handler below calls stop().
+          private$pconnection_pid <- Sys.getpid()
+        },
+        error = function(cond) {
+          stop(
+            "Could not connect to database server '",
+            self$config$server,
+            "'\n",
+            "Original error: ",
+            redact_secret(conditionMessage(cond), hook_password),
+            call. = FALSE
+          )
+        }
+      )
+
+      # application_name shows the caller in pg_stat_activity. It is best
+      # effort: after a failed SET, a connection that answers SELECT 1 stays
+      # open and reports nothing. A connection that does not answer stops
+      # this attempt, and connect() retries it.
+      app_sql <- connection_application_name_sql(self$config$driver)
+      if (!is.null(app_sql)) {
+        tryCatch(
+          DBI::dbExecute(private$pconnection, app_sql),
+          error = function(e) probe_connection(private$pconnection)
+        )
+      }
+
+      # A JSON load reads its failure classes from the English error text of
+      # the server. Once for each new connection, csdb warns when the server
+      # sends its messages in another language.
+      if (isTRUE(self$config$driver == "PostgreSQL Unicode")) {
+        json_load_check_locale(private$pconnection)
+      }
+
+      # use db if available
+      # SQLite is excluded because the file is already the database: it has no
+      # USE statement, and issuing one is a syntax error.
+      if (
+        !is.null(self$config$db) &&
+          !isTRUE(self$config$driver == "PostgreSQL Unicode") &&
+          !identical(toupper(self$config$driver), "SQLITE")
+      ) {
+        return(tryCatch(
+          {
+            a <- DBI::dbExecute(
+              private$pconnection,
+              glue::glue({
+                "USE {self$config$db};"
+              })
+            )
+          },
+          error = function(e) {
+            stop(
+              "Database '",
+              self$config$db,
+              "' does not exist",
+              call. = FALSE
+            )
+          }
+        ))
+      }
+    },
     finalize = function() {
       # message("Closing connection automatically")
       return(self$disconnect())
     }
   )
-)
-
-#' @description
-#' Class-specific print function.
-#' @param ... Not used.
-DBConnection_v9$set(
-  "public",
-  "print",
-  function(...) {
-    if (!self$is_connected()) {
-      if (requireNamespace("crayon", quietly = TRUE)) {
-        cat(crayon::bgRed(crayon::white("(disconnected)\n\n")))
-      } else {
-        cat("(disconnected)\n\n")
-      }
-    } else {
-      if (requireNamespace("crayon", quietly = TRUE)) {
-        cat(crayon::bgCyan(crayon::white("(connected)\n\n")))
-      } else {
-        cat("(connected)\n\n")
-      }
-    }
-    if (identical(toupper(self$config$driver), "SQLITE")) {
-      # SQLite reads none of the server settings, so printing them would
-      # only invite someone to set them.
-      cat("Driver:             ", self$config$driver, "\n")
-      cat("File:               ", self$config$db, "\n")
-    } else {
-      cat("Driver:             ", self$config$driver, "\n")
-      cat("Server:             ", self$config$server, "\n")
-      cat("Port:               ", self$config$port, "\n")
-      cat("DB:                 ", self$config$db, "\n")
-      cat("User:               ", self$config$user, "\n")
-      cat(
-        "Password:           ",
-        paste0(rep("*", nchar(self$config$password)), collapse = ""),
-        "\n"
-      )
-      if (self$config$driver %in% c("PostgreSQL Unicode")) {
-        cat("SSL mode:           ", self$config$sslmode, "\n")
-      } else {
-        cat("Trusted connection: ", self$config$trusted_connection, "\n")
-      }
-    }
-    cat("\n")
-
-    return(invisible(self))
-  }
-)
-
-#' @description
-#' Connect to the database.
-#'
-#' The method drops a connection that another process opened, and then
-#' opens a connection for the current process.
-#'
-#' The method tries again after any error, until it has made
-#' \code{attempts} attempts. It waits 2 s before attempt 2 and 10 s
-#' before each later attempt, as a bcp or a JSON load does. Each failed
-#' attempt emits a message with its number, the wait and the error.
-#' @param attempts The number of attempts to connect.
-DBConnection_v9$set(
-  "public",
-  "connect",
-  function(attempts = 3) {
-    private$discard_inherited_connection()
-    success <- FALSE
-    auth_hook_called <- FALSE
-
-    for (i in 1:attempts) {
-      # The wait before attempt i + 1. retry_waits is shared with the bcp
-      # and JSON loads. From attempt 4 on, the wait repeats its last value.
-      wait <- retry_waits[[min(i, length(retry_waits))]]
-      tryCatch(
-        {
-          private$connect_once()
-          success <- TRUE
-        },
-        error = function(e) {
-          return(message(
-            "Attempt ",
-            i,
-            " of ",
-            attempts,
-            " to connect failed",
-            if (i != attempts) paste0(". Retrying in ", wait, " s"),
-            ": ",
-            conditionMessage(e)
-          ))
-        }
-      )
-      if (success) {
-        break()
-      }
-
-      # If first attempt failed and we have an auth hook, call it
-      if (i == 1 && !auth_hook_called) {
-        auth_hook <- csdb_get_auth_hook()
-        if (!is.null(auth_hook)) {
-          message("Calling authentication hook...")
-          tryCatch(
-            {
-              auth_hook()
-              auth_hook_called <- TRUE
-            },
-            error = function(e) {
-              return(message("Auth hook failed: ", conditionMessage(e)))
-            }
-          )
-        }
-      }
-
-      # Give the server or the proxy time to recover. The last failed
-      # attempt needs no wait.
-      if (i != attempts) {
-        retry_wait(wait)
-      }
-    }
-    if (!success) {
-      stop(
-        "Failed to connect to database after ",
-        attempts,
-        " attempts",
-        call. = FALSE
-      )
-    }
-  }
-)
-
-# Drop a connection that another process opened.
-#
-# A fork copies this object, so the child holds the parent's handle and
-# both processes use one socket. PostgreSQL can then return wrong results
-# and report no error. DBI::dbIsValid() reports TRUE on such a handle, and
-# the dbListTables() probe in is_connected() also succeeds, so nothing else
-# detects it.
-#
-# Two details are load-bearing. This method MUST NOT call
-# DBI::dbDisconnect(): that closes the other process's socket, which is the
-# corruption the method prevents. It MUST also keep the handle reachable,
-# or the garbage collector runs odbc's finalizer and closes that socket
-# anyway. Both details come from measurements against the norsyss-postgres
-# server on 2026-08-14.
-DBConnection_v9$set(
-  "private",
-  "discard_inherited_connection",
-  function() {
-    if (is.null(private$pconnection)) {
-      return(invisible(NULL))
-    }
-    if (identical(private$pconnection_pid, Sys.getpid())) {
-      return(invisible(NULL))
-    }
-    private$pconnections_inherited[[
-      length(private$pconnections_inherited) + 1L
-    ]] <- private$pconnection
-    private$pconnection <- NULL
-    private$pconnection_pid <- NULL
-    return(invisible(NULL))
-  }
-)
-
-DBConnection_v9$set(
-  "private",
-  "connect_once",
-  function() {
-    if (self$is_connected()) {
-      return()
-    }
-
-    # The value of the password hook, when this attempt sends one. The error
-    # handler below redacts it.
-    hook_password <- NULL
-
-    # create connection
-    tryCatch(
-      {
-        if (identical(toupper(self$config$driver), "SQLITE")) {
-          # SQLite is a file, not a server. `server`, `port`, `user`,
-          # `password`, `trusted_connection`, `sslmode` and
-          # `role_create_table` are all ignored, and `db` is the file path.
-          # This arm has to sit above the unguarded `else` below, which
-          # issues a generic odbc::odbc() call and would otherwise swallow
-          # every driver string that is not one of the two ODBC ones.
-          db_directory <- dirname(self$config$db)
-          if (!dir.exists(db_directory)) {
-            dir.create(db_directory, recursive = TRUE, showWarnings = FALSE)
-          }
-          # extended_types = TRUE is load-bearing, not a nicety: without it
-          # a DATE column reads back as the integer 18262 rather than a
-          # Date, and validator_field_contents_csfmt_rts_data_v1() rejects
-          # it.
-          private$pconnection <- DBI::dbConnect(
-            RSQLite::SQLite(),
-            dbname = self$config$db,
-            extended_types = TRUE
-          )
-          DBI::dbExecute(
-            private$pconnection,
-            paste0("PRAGMA busy_timeout = ", sqlite_busy_timeout_ms)
-          )
-        } else {
-          # odbc_connect_args() holds the five ODBC branches, and it quotes
-          # the password.
-          args <- odbc_connect_args(self$config)
-          # The password hook applies to PostgreSQL only, so its value never
-          # reaches another kind of server. Both PostgreSQL branches of
-          # odbc_connect_args() send the password as `password`.
-          if (self$config$driver %in% c("PostgreSQL Unicode")) {
-            hook_password <- password_hook_value()
-          }
-          if (!is.null(hook_password)) {
-            args[["password"]] <- odbc_quote_value(hook_password)
-          }
-          private$pconnection <- do.call(
-            DBI::dbConnect,
-            c(list(odbc::odbc()), args)
-          )
-        }
-        # Record the owning process here, and not inside each branch. Both
-        # DBI::dbConnect() calls above run in this process, so one record
-        # covers both, and it also covers a branch added later.
-        # A failed connection never reaches this line, because the error
-        # handler below calls stop().
-        private$pconnection_pid <- Sys.getpid()
-      },
-      error = function(cond) {
-        stop(
-          "Could not connect to database server '",
-          self$config$server,
-          "'\n",
-          "Original error: ",
-          redact_secret(conditionMessage(cond), hook_password),
-          call. = FALSE
-        )
-      }
-    )
-
-    # application_name shows the caller in pg_stat_activity. It is best
-    # effort: after a failed SET, a connection that answers SELECT 1 stays
-    # open and reports nothing. A connection that does not answer stops
-    # this attempt, and connect() retries it.
-    app_sql <- connection_application_name_sql(self$config$driver)
-    if (!is.null(app_sql)) {
-      tryCatch(
-        DBI::dbExecute(private$pconnection, app_sql),
-        error = function(e) probe_connection(private$pconnection)
-      )
-    }
-
-    # A JSON load reads its failure classes from the English error text of
-    # the server. Once for each new connection, csdb warns when the server
-    # sends its messages in another language.
-    if (isTRUE(self$config$driver == "PostgreSQL Unicode")) {
-      json_load_check_locale(private$pconnection)
-    }
-
-    # use db if available
-    # SQLite is excluded because the file is already the database: it has no
-    # USE statement, and issuing one is a syntax error.
-    if (
-      !is.null(self$config$db) &&
-        !isTRUE(self$config$driver == "PostgreSQL Unicode") &&
-        !identical(toupper(self$config$driver), "SQLITE")
-    ) {
-      return(tryCatch(
-        {
-          a <- DBI::dbExecute(
-            private$pconnection,
-            glue::glue({
-              "USE {self$config$db};"
-            })
-          )
-        },
-        error = function(e) {
-          stop(
-            "Database '",
-            self$config$db,
-            "' does not exist",
-            call. = FALSE
-          )
-        }
-      ))
-    }
-  }
 )
