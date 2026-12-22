@@ -1058,11 +1058,6 @@ DBTable_v9 <- R6::R6Class(
         return()
       }
 
-      #newdata <- private$make_censored_data(newdata)
-
-      # this will make the insert go faster, because
-      # the data will be sorted
-      # setkeyv(newdata, self$keys)
       infile <- insert_load_file(private, newdata)
       load <- function() {
         # load_connection() is in util_database_load_json.R.
@@ -1160,17 +1155,12 @@ DBTable_v9 <- R6::R6Class(
         return()
       }
 
-      # newdata <- private$make_censored_data(newdata)
-
       validated <- self$validator_field_contents(newdata)
       if (!validated) {
         stop(glue::glue(
           "upsert_load_data_infile not validated in {self$table_name}. {attr(validated,'var')}"
         ))
       }
-
-      # this will make the insert go faster, because
-      # the data will be sorted
 
       infile <- random_file(
         private$load_folder_fn(),
@@ -1792,7 +1782,6 @@ DBTable_v9 <- R6::R6Class(
       return(d)
     },
     finalize = function() {
-      # self$db_disconnect()
     }
   )
 )

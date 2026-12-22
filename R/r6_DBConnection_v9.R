@@ -832,7 +832,6 @@ DBConnection_v9 <- R6::R6Class(
       }
     },
     finalize = function() {
-      # message("Closing connection automatically")
       return(self$disconnect())
     }
   )
