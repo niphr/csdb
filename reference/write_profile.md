@@ -45,7 +45,7 @@ cat(readLines(f), sep = "\n")
 #>   source: ~
 #>   query: SELECT * FROM `profile_data`
 #>   driver: SQLiteConnection
-#>   profiled_at: '2026-12-22T18:11:19Z'
+#>   profiled_at: '2026-12-22T18:57:09Z'
 #>   k: 5
 #>   noise: ~
 #>   max_levels: 50
