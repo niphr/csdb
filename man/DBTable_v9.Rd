@@ -212,32 +212,103 @@ Other database classes:
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-DBTable_v9-initialize}{\code{DBTable_v9$new()}}
-    \item \href{#method-DBTable_v9-print}{\code{DBTable_v9$print()}}
-    \item \href{#method-DBTable_v9-connect}{\code{DBTable_v9$connect()}}
-    \item \href{#method-DBTable_v9-disconnect}{\code{DBTable_v9$disconnect()}}
-    \item \href{#method-DBTable_v9-table_exists}{\code{DBTable_v9$table_exists()}}
-    \item \href{#method-DBTable_v9-create_table}{\code{DBTable_v9$create_table()}}
-    \item \href{#method-DBTable_v9-remove_table}{\code{DBTable_v9$remove_table()}}
-    \item \href{#method-DBTable_v9-insert_data}{\code{DBTable_v9$insert_data()}}
-    \item \href{#method-DBTable_v9-insert_from_tbl}{\code{DBTable_v9$insert_from_tbl()}}
-    \item \href{#method-DBTable_v9-upsert_data}{\code{DBTable_v9$upsert_data()}}
-    \item \href{#method-DBTable_v9-drop_all_rows}{\code{DBTable_v9$drop_all_rows()}}
-    \item \href{#method-DBTable_v9-replace_all_rows}{\code{DBTable_v9$replace_all_rows()}}
-    \item \href{#method-DBTable_v9-drop_rows_where}{\code{DBTable_v9$drop_rows_where()}}
-    \item \href{#method-DBTable_v9-keep_rows_where}{\code{DBTable_v9$keep_rows_where()}}
-    \item \href{#method-DBTable_v9-drop_all_rows_and_then_upsert_data}{\code{DBTable_v9$drop_all_rows_and_then_upsert_data()}}
-    \item \href{#method-DBTable_v9-drop_all_rows_and_then_insert_data}{\code{DBTable_v9$drop_all_rows_and_then_insert_data()}}
-    \item \href{#method-DBTable_v9-tbl}{\code{DBTable_v9$tbl()}}
-    \item \href{#method-DBTable_v9-print_dplyr_select}{\code{DBTable_v9$print_dplyr_select()}}
     \item \href{#method-DBTable_v9-add_indexes}{\code{DBTable_v9$add_indexes()}}
     \item \href{#method-DBTable_v9-drop_indexes}{\code{DBTable_v9$drop_indexes()}}
     \item \href{#method-DBTable_v9-confirm_indexes}{\code{DBTable_v9$confirm_indexes()}}
+    \item \href{#method-DBTable_v9-initialize}{\code{DBTable_v9$new()}}
+    \item \href{#method-DBTable_v9-connect}{\code{DBTable_v9$connect()}}
+    \item \href{#method-DBTable_v9-disconnect}{\code{DBTable_v9$disconnect()}}
+    \item \href{#method-DBTable_v9-table_exists}{\code{DBTable_v9$table_exists()}}
+    \item \href{#method-DBTable_v9-insert_from_tbl}{\code{DBTable_v9$insert_from_tbl()}}
+    \item \href{#method-DBTable_v9-drop_all_rows}{\code{DBTable_v9$drop_all_rows()}}
+    \item \href{#method-DBTable_v9-drop_rows_where}{\code{DBTable_v9$drop_rows_where()}}
+    \item \href{#method-DBTable_v9-keep_rows_where}{\code{DBTable_v9$keep_rows_where()}}
+    \item \href{#method-DBTable_v9-tbl}{\code{DBTable_v9$tbl()}}
+    \item \href{#method-DBTable_v9-print_dplyr_select}{\code{DBTable_v9$print_dplyr_select()}}
     \item \href{#method-DBTable_v9-nrow}{\code{DBTable_v9$nrow()}}
     \item \href{#method-DBTable_v9-info}{\code{DBTable_v9$info()}}
+    \item \href{#method-DBTable_v9-print}{\code{DBTable_v9$print()}}
+    \item \href{#method-DBTable_v9-create_table}{\code{DBTable_v9$create_table()}}
+    \item \href{#method-DBTable_v9-remove_table}{\code{DBTable_v9$remove_table()}}
+    \item \href{#method-DBTable_v9-insert_data}{\code{DBTable_v9$insert_data()}}
+    \item \href{#method-DBTable_v9-upsert_data}{\code{DBTable_v9$upsert_data()}}
+    \item \href{#method-DBTable_v9-replace_all_rows}{\code{DBTable_v9$replace_all_rows()}}
+    \item \href{#method-DBTable_v9-drop_all_rows_and_then_upsert_data}{\code{DBTable_v9$drop_all_rows_and_then_upsert_data()}}
+    \item \href{#method-DBTable_v9-drop_all_rows_and_then_insert_data}{\code{DBTable_v9$drop_all_rows_and_then_insert_data()}}
     \item \href{#method-DBTable_v9-clone}{\code{DBTable_v9$clone()}}
   }
 }
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-add_indexes"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-add_indexes}{}}}
+\subsection{\code{DBTable_v9$add_indexes()}}{
+  Adds indexes to the database table from `self$indexes`. Creates each
+index in `self$indexes` exactly once, even when the table does not
+exist yet and this call is what creates it.
+
+The names in `self$indexes` are logical names. Each index reaches the
+database under a physical name. That name carries the table identity.
+Two tables in one schema that declare the same logical name therefore
+ask for different index names.
+
+After each create, the method reads the catalogue. It raises when the
+index is absent from this table, and when the index covers columns
+other than the declared ones.
+
+That check is defined for SQLite and for PostgreSQL, and for no other
+backend. On any other backend the method creates each index and does
+NOT verify it.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$add_indexes()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-drop_indexes"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-drop_indexes}{}}}
+\subsection{\code{DBTable_v9$drop_indexes()}}{
+  Drops all indexes from the database table.
+
+The method drops the physical name that `add_indexes()` created, for
+every logical name in `self$indexes`. An index that a legacy release
+created under the logical name is not dropped here.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$drop_indexes()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-confirm_indexes"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-confirm_indexes}{}}}
+\subsection{\code{DBTable_v9$confirm_indexes()}}{
+  Confirms that the database holds every index declared in
+`self$indexes`, on this table, with the declared columns in the
+declared order.
+
+The method never drops an index to reconcile. It takes one of four
+actions per declared index:
+
+\itemize{
+  \item present with the declared columns: nothing.
+  \item absent: add it.
+  \item present with other columns: raise.
+  \item any index csdb did not name: ignore it.
+}
+
+The method reads an index definition on SQLite and on PostgreSQL only.
+On any other backend it checks the name alone, so it cannot see a
+change of columns.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$confirm_indexes()}
+    \if{html}{\out{</div>}}
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DBTable_v9-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-DBTable_v9-initialize}{}}}
@@ -282,25 +353,6 @@ forward the earlier seven positionally.}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-print"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-print}{}}}
-\subsection{\code{DBTable_v9$print()}}{
-  Class-specific print function.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$print(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{Not used.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DBTable_v9-connect"></a>}}
 \if{latex}{\out{\hypertarget{method-DBTable_v9-connect}{}}}
 \subsection{\code{DBTable_v9$connect()}}{
@@ -334,6 +386,177 @@ connection.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DBTable_v9$table_exists()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-insert_from_tbl"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-insert_from_tbl}{}}}
+\subsection{\code{DBTable_v9$insert_from_tbl()}}{
+  Inserts the rows of the lazy table \code{x} with one
+\code{INSERT INTO ... SELECT} statement. The rows never reach R.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$insert_from_tbl(x)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{x}}{A lazy table (\code{tbl_lazy}) on the database of this table,
+for example from \code{$tbl()} of another table.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    The method supports SQLite and PostgreSQL only.
+It stops before it writes when \code{x} does not read the database of
+this table.
+On SQLite, a different handle to the same file passes. On PostgreSQL, the
+database name, server address and port MUST agree.
+The statement runs on the connection of \code{x}, not on the connection
+of this table. Two sessions on one database can read different rows
+for one query, for example through \code{search_path}, row-level
+security or a temporary table. The statement therefore copies exactly
+the rows that \code{x} reads.
+On SQLite, the statement names this table as \code{main.<table>}, so a
+temporary table of the same name on that connection cannot receive the
+rows.
+It also stops when \code{x} has a column that the table lacks, or a
+duplicated column.
+A field that \code{x} lacks MUST have a declared type that contains
+\code{GENERATED}.
+The method does not run \code{validator_field_contents}, because the
+rows never reach R.
+  }
+  \subsection{Returns}{
+    The number of rows inserted, invisibly.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-drop_all_rows"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-drop_all_rows}{}}}
+\subsection{\code{DBTable_v9$drop_all_rows()}}{
+  Drops all rows in the database table.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$drop_all_rows()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-drop_rows_where"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-drop_rows_where}{}}}
+\subsection{\code{DBTable_v9$drop_rows_where()}}{
+  Drops rows in the database table according to the SQL condition.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$drop_rows_where(condition)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{condition}}{SQL text condition.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-keep_rows_where"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-keep_rows_where}{}}}
+\subsection{\code{DBTable_v9$keep_rows_where()}}{
+  Keeps rows in the database table according to the SQL condition.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$keep_rows_where(condition)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{condition}}{SQL text condition.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-tbl"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-tbl}{}}}
+\subsection{\code{DBTable_v9$tbl()}}{
+  Provides access to the database table via dplyr::tbl.
+The lazy table carries \code{self$keys} as the attribute \code{csdb_pk}.
+\code{\link{collect_and_sort_by_pk}} reads it to sort the collected rows.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$tbl()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-print_dplyr_select"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-print_dplyr_select}{}}}
+\subsection{\code{DBTable_v9$print_dplyr_select()}}{
+  Prints a template dplyr::select call that you can copy and paste for all your variables.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$print_dplyr_select()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-nrow"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-nrow}{}}}
+\subsection{\code{DBTable_v9$nrow()}}{
+  Gets the number of rows in the database table.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$nrow(use_count = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{use_count}}{If TRUE, then uses the count command, which is slow but accurate. If FALSE, then uses summary statistics, which is fast but inaccurate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-info"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-info}{}}}
+\subsection{\code{DBTable_v9$info()}}{
+  Gets the information about the database table.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$info()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBTable_v9-print"></a>}}
+\if{latex}{\out{\hypertarget{method-DBTable_v9-print}{}}}
+\subsection{\code{DBTable_v9$print()}}{
+  Class-specific print function.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBTable_v9$print(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{Not used.}
+    }
     \if{html}{\out{</div>}}
   }
 }
@@ -418,51 +641,6 @@ They delete that default file in every case, also after a write that fails partw
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-insert_from_tbl"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-insert_from_tbl}{}}}
-\subsection{\code{DBTable_v9$insert_from_tbl()}}{
-  Inserts the rows of the lazy table \code{x} with one
-\code{INSERT INTO ... SELECT} statement. The rows never reach R.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$insert_from_tbl(x)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{x}}{A lazy table (\code{tbl_lazy}) on the database of this table,
-for example from \code{$tbl()} of another table.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Details}{
-    The method supports SQLite and PostgreSQL only.
-It stops before it writes when \code{x} does not read the database of
-this table.
-On SQLite, a different handle to the same file passes. On PostgreSQL, the
-database name, server address and port MUST agree.
-The statement runs on the connection of \code{x}, not on the connection
-of this table. Two sessions on one database can read different rows
-for one query, for example through \code{search_path}, row-level
-security or a temporary table. The statement therefore copies exactly
-the rows that \code{x} reads.
-On SQLite, the statement names this table as \code{main.<table>}, so a
-temporary table of the same name on that connection cannot receive the
-rows.
-It also stops when \code{x} has a column that the table lacks, or a
-duplicated column.
-A field that \code{x} lacks MUST have a declared type that contains
-\code{GENERATED}.
-The method does not run \code{validator_field_contents}, because the
-rows never reach R.
-  }
-  \subsection{Returns}{
-    The number of rows inserted, invisibly.
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DBTable_v9-upsert_data"></a>}}
 \if{latex}{\out{\hypertarget{method-DBTable_v9-upsert_data}{}}}
 \subsection{\code{DBTable_v9$upsert_data()}}{
@@ -493,18 +671,6 @@ rows never reach R.
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-drop_all_rows"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-drop_all_rows}{}}}
-\subsection{\code{DBTable_v9$drop_all_rows()}}{
-  Drops all rows in the database table.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$drop_all_rows()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DBTable_v9-replace_all_rows"></a>}}
 \if{latex}{\out{\hypertarget{method-DBTable_v9-replace_all_rows}{}}}
 \subsection{\code{DBTable_v9$replace_all_rows()}}{
@@ -529,44 +695,6 @@ change can therefore start from an empty table.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{newdata}}{The data that replaces the rows.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-drop_rows_where"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-drop_rows_where}{}}}
-\subsection{\code{DBTable_v9$drop_rows_where()}}{
-  Drops rows in the database table according to the SQL condition.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$drop_rows_where(condition)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{condition}}{SQL text condition.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-keep_rows_where"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-keep_rows_where}{}}}
-\subsection{\code{DBTable_v9$keep_rows_where()}}{
-  Keeps rows in the database table according to the SQL condition.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$keep_rows_where(condition)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{condition}}{SQL text condition.}
     }
     \if{html}{\out{</div>}}
   }
@@ -622,134 +750,6 @@ change can therefore start from an empty table.
       \item{\code{verbose}}{Boolean.}
       \item{\code{load_timeout}}{The longest time in seconds that one load MAY run. On SQL Server, csdb then kills \code{bcp} and stops with an error of class \code{csdb_load_ambiguous}, and it does not retry the load. On PostgreSQL, see the section "PostgreSQL loads" of \code{\link{DBConnection_v9}}. The default of 3600 s is the 60 minutes after which Airflow kills a norsyss task.}
     }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-tbl"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-tbl}{}}}
-\subsection{\code{DBTable_v9$tbl()}}{
-  Provides access to the database table via dplyr::tbl.
-The lazy table carries \code{self$keys} as the attribute \code{csdb_pk}.
-\code{\link{collect_and_sort_by_pk}} reads it to sort the collected rows.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$tbl()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-print_dplyr_select"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-print_dplyr_select}{}}}
-\subsection{\code{DBTable_v9$print_dplyr_select()}}{
-  Prints a template dplyr::select call that you can copy and paste for all your variables.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$print_dplyr_select()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-add_indexes"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-add_indexes}{}}}
-\subsection{\code{DBTable_v9$add_indexes()}}{
-  Adds indexes to the database table from `self$indexes`. Creates each
-index in `self$indexes` exactly once, even when the table does not
-exist yet and this call is what creates it.
-
-The names in `self$indexes` are logical names. Each index reaches the
-database under a physical name. That name carries the table identity.
-Two tables in one schema that declare the same logical name therefore
-ask for different index names.
-
-After each create, the method reads the catalogue. It raises when the
-index is absent from this table, and when the index covers columns
-other than the declared ones.
-
-That check is defined for SQLite and for PostgreSQL, and for no other
-backend. On any other backend the method creates each index and does
-NOT verify it.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$add_indexes()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-drop_indexes"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-drop_indexes}{}}}
-\subsection{\code{DBTable_v9$drop_indexes()}}{
-  Drops all indexes from the database table.
-
-The method drops the physical name that `add_indexes()` created, for
-every logical name in `self$indexes`. An index that a legacy release
-created under the logical name is not dropped here.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$drop_indexes()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-confirm_indexes"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-confirm_indexes}{}}}
-\subsection{\code{DBTable_v9$confirm_indexes()}}{
-  Confirms that the database holds every index declared in
-`self$indexes`, on this table, with the declared columns in the
-declared order.
-
-The method never drops an index to reconcile. It takes one of four
-actions per declared index:
-
-\itemize{
-  \item present with the declared columns: nothing.
-  \item absent: add it.
-  \item present with other columns: raise.
-  \item any index csdb did not name: ignore it.
-}
-
-The method reads an index definition on SQLite and on PostgreSQL only.
-On any other backend it checks the name alone, so it cannot see a
-change of columns.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$confirm_indexes()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-nrow"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-nrow}{}}}
-\subsection{\code{DBTable_v9$nrow()}}{
-  Gets the number of rows in the database table.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$nrow(use_count = FALSE)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{use_count}}{If TRUE, then uses the count command, which is slow but accurate. If FALSE, then uses summary statistics, which is fast but inaccurate.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBTable_v9-info"></a>}}
-\if{latex}{\out{\hypertarget{method-DBTable_v9-info}{}}}
-\subsection{\code{DBTable_v9$info()}}{
-  Gets the information about the database table.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBTable_v9$info()}
     \if{html}{\out{</div>}}
   }
 }

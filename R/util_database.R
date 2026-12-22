@@ -173,41 +173,30 @@ register_s4_classes <- function() {
   ))
 }
 
+# The S4 class `name` when `package` provides it, and an S3 wrapper otherwise.
+s4_or_s3_class <- function(name, package) {
+  return(tryCatch(
+    {
+      if (
+        requireNamespace(package, quietly = TRUE) &&
+          methods::isClass(name) &&
+          methods::getClass(name)@package == package
+      ) {
+        methods::getClass(name)
+      } else {
+        S7::new_S3_class(name)
+      }
+    },
+    error = function(e) S7::new_S3_class(name)
+  ))
+}
+
 # Helper function to get or create database class objects for S7 dispatch
 get_db_classes <- function() {
   # Try to get actual S4 classes first, fall back to S3 wrappers
 
-  # PostgreSQL class
-  db_postgres <- tryCatch(
-    {
-      if (
-        requireNamespace("odbc", quietly = TRUE) &&
-          methods::isClass("PostgreSQL") &&
-          methods::getClass("PostgreSQL")@package == "odbc"
-      ) {
-        methods::getClass("PostgreSQL")
-      } else {
-        S7::new_S3_class("PostgreSQL")
-      }
-    },
-    error = function(e) S7::new_S3_class("PostgreSQL")
-  )
-
-  # Microsoft SQL Server class
-  db_mssql <- tryCatch(
-    {
-      if (
-        requireNamespace("odbc", quietly = TRUE) &&
-          methods::isClass("Microsoft SQL Server") &&
-          methods::getClass("Microsoft SQL Server")@package == "odbc"
-      ) {
-        methods::getClass("Microsoft SQL Server")
-      } else {
-        S7::new_S3_class("Microsoft SQL Server")
-      }
-    },
-    error = function(e) S7::new_S3_class("Microsoft SQL Server")
-  )
+  db_postgres <- s4_or_s3_class("PostgreSQL", "odbc")
+  db_mssql <- s4_or_s3_class("Microsoft SQL Server", "odbc")
 
   # SQLite class.
   # This one gets NO S3 fallback, and the difference matters. The real S4
@@ -243,20 +232,7 @@ get_db_classes <- function() {
     }
   )
 
-  # Default/DBI class
-  db_default <- tryCatch(
-    {
-      if (
-        requireNamespace("DBI", quietly = TRUE) &&
-          methods::isClass("DBIConnection")
-      ) {
-        methods::getClass("DBIConnection")
-      } else {
-        S7::new_S3_class("DBIConnection")
-      }
-    },
-    error = function(e) S7::new_S3_class("DBIConnection")
-  )
+  db_default <- s4_or_s3_class("DBIConnection", "DBI")
 
   return(list(
     postgres = db_postgres,

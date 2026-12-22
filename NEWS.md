@@ -1,3 +1,8 @@
+# Version 2026.12.22
+
+## Internal
+* No function or class definition now has a cyclomatic complexity above 15. The complex R6 methods moved from the class bodies into `$set()` calls, and long functions became shorter ones. The static checks now run without exemptions.
+
 # Version 2026.12.10
 
 ## Bug Fixes

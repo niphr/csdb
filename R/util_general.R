@@ -32,3 +32,23 @@ random_file <- function(folder, extension = ".csv", extra_insert = NULL) {
   dir.create(folder, showWarnings = FALSE, recursive = TRUE)
   return(fs::path(folder, paste0(random_uuid(), extra_insert, extension)))
 }
+
+# A row count as text for an error message, also when it has length 0.
+row_count_text <- function(x) {
+  out <- paste0(format(x), collapse = ", ")
+  if (nzchar(out)) {
+    return(out)
+  }
+  return("a zero-length value")
+}
+
+# TRUE when `n` is one finite whole number that is not negative.
+is_row_count <- function(n) {
+  return(
+    is.numeric(n) &&
+      length(n) == 1L &&
+      is.finite(n) &&
+      n >= 0 &&
+      n == trunc(n)
+  )
+}

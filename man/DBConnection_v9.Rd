@@ -162,9 +162,9 @@ possible. After a fork it opens a connection for the current process.}
   \itemize{
     \item \href{#method-DBConnection_v9-initialize}{\code{DBConnection_v9$new()}}
     \item \href{#method-DBConnection_v9-is_connected}{\code{DBConnection_v9$is_connected()}}
+    \item \href{#method-DBConnection_v9-disconnect}{\code{DBConnection_v9$disconnect()}}
     \item \href{#method-DBConnection_v9-print}{\code{DBConnection_v9$print()}}
     \item \href{#method-DBConnection_v9-connect}{\code{DBConnection_v9$connect()}}
-    \item \href{#method-DBConnection_v9-disconnect}{\code{DBConnection_v9$disconnect()}}
     \item \href{#method-DBConnection_v9-clone}{\code{DBConnection_v9$clone()}}
   }
 }
@@ -229,6 +229,21 @@ drops that connection first, and then reports FALSE.
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DBConnection_v9-disconnect"></a>}}
+\if{latex}{\out{\hypertarget{method-DBConnection_v9-disconnect}{}}}
+\subsection{\code{DBConnection_v9$disconnect()}}{
+  Disconnect from the database.
+
+The method closes only a connection that this process opened. A
+connection that another process opened stays open.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DBConnection_v9$disconnect()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DBConnection_v9-print"></a>}}
 \if{latex}{\out{\hypertarget{method-DBConnection_v9-print}{}}}
 \subsection{\code{DBConnection_v9$print()}}{
@@ -270,21 +285,6 @@ attempt emits a message with its number, the wait and the error.
     \describe{
       \item{\code{attempts}}{The number of attempts to connect.}
     }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DBConnection_v9-disconnect"></a>}}
-\if{latex}{\out{\hypertarget{method-DBConnection_v9-disconnect}{}}}
-\subsection{\code{DBConnection_v9$disconnect()}}{
-  Disconnect from the database.
-
-The method closes only a connection that this process opened. A
-connection that another process opened stays open.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DBConnection_v9$disconnect()}
     \if{html}{\out{</div>}}
   }
 }
