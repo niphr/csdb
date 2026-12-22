@@ -140,11 +140,11 @@ dbconnection
 #> (disconnected)
 #> 
 #> Driver:              SQLite 
-#> File:                /tmp/RtmpECeYI6/file211f250d4156.sqlite
+#> File:                /tmp/RtmpfwMBld/file1fbe65a0f550.sqlite
 dbconnection$connect()
 dbconnection$connection
 #> <SQLiteConnection>
-#>   Path: /tmp/RtmpECeYI6/file211f250d4156.sqlite
+#>   Path: /tmp/RtmpfwMBld/file1fbe65a0f550.sqlite
 #>   Extensions: TRUE
 dbconnection$disconnect()
 class(dbconnection$connection)
@@ -199,7 +199,7 @@ dbtable$drop_all_rows()
 dbtable$insert_data(csdb::nor_covid19_cases_by_time_location)
 dbtable$tbl()
 #> # A query:  ?? x 18
-#> # Database: sqlite 3.54.1 [/tmp/RtmpECeYI6/file211f250d4156.sqlite]
+#> # Database: sqlite 3.54.1 [/tmp/RtmpfwMBld/file1fbe65a0f550.sqlite]
 #>    granularity_time granularity_geo country_iso3 location_code border age  
 #>    <chr>            <chr>           <chr>        <chr>          <int> <chr>
 #>  1 day              county          nor          county_nor03    2020 total
@@ -461,7 +461,7 @@ tab_zero_bad$nrow()
 ```
 
 **3. A zero-row frame that the validator accepts empties the table, and
-raises nothing.** That is how `cs9::DBPartitionedTableExtended_v9`
+raises nothing.** That is how `DBPartitionedTableExtended_v9` in cs9
 clears a partition.
 
 ``` r
