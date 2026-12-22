@@ -1299,7 +1299,7 @@ DBTable_v9 <- R6::R6Class(
       private$lazy_creation_of_table()
       self$drop_all_rows()
       # A zero-row data.frame that passes the validator empties the table, and
-      # raises nothing. cs9::DBPartitionedTableExtended_v9 clears every
+      # raises nothing. DBPartitionedTableExtended_v9 in cs9 clears every
       # partition this way.
       if (newdata_n == 0) {
         return(invisible(NULL))

@@ -608,7 +608,7 @@ DBConnection_v9 <- R6::R6Class(
           }
         )
         if (success) {
-          break()
+          break
         }
 
         # If first attempt failed and we have an auth hook, call it

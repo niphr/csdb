@@ -382,7 +382,7 @@ tab_zero_bad$nrow()
 ```
 
 **3. A zero-row frame that the validator accepts empties the table, and raises nothing.** That is
-how `cs9::DBPartitionedTableExtended_v9` clears a partition.
+how `DBPartitionedTableExtended_v9` in cs9 clears a partition.
 
 ```{r}
 tab_zero_ok <- seeded_table("anon_guard_zero_ok", positive_only)

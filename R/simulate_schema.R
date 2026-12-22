@@ -74,11 +74,7 @@ simulate_schema_column <- function(column, type, idx, is_key) {
 
 # "<column>_<i>" for TEXT, i for INTEGER, and the number i for DOUBLE.
 simulate_index_values <- function(column, type, i) {
-  return(switch(
-    type,
-    TEXT = paste0(column, "_", i),
-    INTEGER = as.integer(i),
-    DOUBLE = as.numeric(i),
+  if (!type %in% c("TEXT", "INTEGER", "DOUBLE")) {
     stop(
       "Column ",
       column,
@@ -87,6 +83,12 @@ simulate_index_values <- function(column, type, i) {
       " cannot hold generated identifiers.",
       call. = FALSE
     )
+  }
+  return(switch(
+    type,
+    TEXT = paste0(column, "_", i),
+    INTEGER = as.integer(i),
+    DOUBLE = as.numeric(i)
   ))
 }
 

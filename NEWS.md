@@ -1,3 +1,8 @@
+# Version 2026.12.24
+
+## Internal
+* The code passes the new linters of the shared static checks. No behaviour changed.
+
 # Version 2026.12.23
 
 ## Internal
