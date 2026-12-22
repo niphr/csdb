@@ -45,11 +45,11 @@ cat(readLines(f), sep = "\n")
 #>   source: ~
 #>   query: SELECT * FROM `profile_data`
 #>   driver: SQLiteConnection
-#>   profiled_at: '2026-12-22T06:11:47Z'
+#>   profiled_at: '2026-12-22T06:32:33Z'
 #>   k: 5
 #>   noise: ~
 #>   max_levels: 50
-#>   csdb_version: 2026.12.22
+#>   csdb_version: 2026.12.23
 #> field_types:
 #>   sex: TEXT
 #> keys: []

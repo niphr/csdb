@@ -11,7 +11,7 @@ connection management, authentication, and automatic reconnection."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">csdb</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -178,9 +178,9 @@ possible. After a fork it opens a connection for the current process.</p></dd>
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
 <p></p><ul><li><p><a href="#method-DBConnection_v9-initialize"><code>DBConnection_v9$new()</code></a></p></li>
 <li><p><a href="#method-DBConnection_v9-is_connected"><code>DBConnection_v9$is_connected()</code></a></p></li>
-<li><p><a href="#method-DBConnection_v9-disconnect"><code>DBConnection_v9$disconnect()</code></a></p></li>
 <li><p><a href="#method-DBConnection_v9-print"><code>DBConnection_v9$print()</code></a></p></li>
 <li><p><a href="#method-DBConnection_v9-connect"><code>DBConnection_v9$connect()</code></a></p></li>
+<li><p><a href="#method-DBConnection_v9-disconnect"><code>DBConnection_v9$disconnect()</code></a></p></li>
 <li><p><a href="#method-DBConnection_v9-clone"><code>DBConnection_v9$clone()</code></a></p></li>
 </ul></div><p></p><hr><a id="method-DBConnection_v9-initialize"></a><div class="section">
 <h3 id="dbconnection-v-new-"><code>DBConnection_v9$new()</code><a class="anchor" aria-label="anchor" href="#dbconnection-v-new-"></a></h3>
@@ -253,21 +253,10 @@ drops that connection first, and then reports FALSE.</p><div class="section">
 
 </div>
 
-<p></p><hr><a id="method-DBConnection_v9-disconnect"></a><div class="section">
-<h3 id="dbconnection-v-disconnect-"><code>DBConnection_v9$disconnect()</code><a class="anchor" aria-label="anchor" href="#dbconnection-v-disconnect-"></a></h3>
-<p>Disconnect from the database.</p>
-<p>The method closes only a connection that this process opened. A
-connection that another process opened stays open.</p><div class="section">
-<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBConnection_v9</span><span class="op">$</span><span class="fu">disconnect</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
 <p></p><hr><a id="method-DBConnection_v9-print"></a><div class="section">
 <h3 id="dbconnection-v-print-"><code>DBConnection_v9$print()</code><a class="anchor" aria-label="anchor" href="#dbconnection-v-print-"></a></h3>
 <p>Class-specific print function.</p><div class="section">
-<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBConnection_v9</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
@@ -289,7 +278,7 @@ opens a connection for the current process.</p>
 <code>attempts</code> attempts. It waits 2 s before attempt 2 and 10 s
 before each later attempt, as a bcp or a JSON load does. Each failed
 attempt emits a message with its number, the wait and the error.</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBConnection_v9</span><span class="op">$</span><span class="fu">connect</span><span class="op">(</span>attempts <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
@@ -298,6 +287,17 @@ attempt emits a message with its number, the wait and the error.</p><div class="
 
 
 </dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-DBConnection_v9-disconnect"></a><div class="section">
+<h3 id="dbconnection-v-disconnect-"><code>DBConnection_v9$disconnect()</code><a class="anchor" aria-label="anchor" href="#dbconnection-v-disconnect-"></a></h3>
+<p>Disconnect from the database.</p>
+<p>The method closes only a connection that this process opened. A
+connection that another process opened stays open.</p><div class="section">
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">DBConnection_v9</span><span class="op">$</span><span class="fu">disconnect</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 </div>
